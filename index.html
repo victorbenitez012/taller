@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taller de código</title>
+<meta name="claude:search" content="Editor de código para practicar programación desde el celular, con Python y JavaScript que corren en el navegador, soluciones explicadas y una tabla de equivalencias desde C. Tiene una barra de símbolos para escribir llaves y paréntesis sin pelear con el teclado, y ejercicios que se corrigen solos con pruebas automáticas que marcan ✔ o ✘. Parecido a un IDE de bolsillo o un juez de ejercicios tipo kata.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: aprender haciendo, sin vueltas
+   IDEA un banco de trabajo: la pizarra oscura del código es la pieza, las pruebas son el control de calidad
+   PICTURE el editor oscuro con su barra de símbolos, y debajo la planilla de pruebas ✔ / ✘
+   COLOUR blanco o #0e1116, pizarra #12161d, azul #0a5cff, verde #00a05a, rojo #e6261f
+   TYPE Figtree 800 + Figtree; JetBrains Mono para el código
+   LAYOUT celu: ejercicio corto, editor, resultados. PC: ejercicio a la izquierda, editor a la derecha */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#111418,#eef1f5);--mute:light-dark(#5b6470,#9aa4b1);--panel:light-dark(#f3f4f6,#171b22);--edge:light-dark(#dcdfe5,#2a303a);--blue:#0a5cff;--ok:#00a05a;--bad:#e6261f;--slate:#12161d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+code,.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:14px max(4vw,16px);border-bottom:1px solid var(--edge)}
+h1{font-size:clamp(24px,4vw,32px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:800;flex:1 1 auto}
+.seg{display:flex;border:1px solid var(--edge);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:none;padding:9px 14px;min-height:44px;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.niv{flex-basis:100%;overflow-x:auto}
+.niv button{flex:1;white-space:nowrap}
+@media(min-width:900px){.niv{flex-basis:auto}}
+.solo .ej>*:not(#tit):not(#enun){display:none}
+.main{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;padding:16px max(4vw,16px) 40px;max-width:1240px;margin:0 auto}
+@media(min-width:900px){.main{grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:start}.ej{position:sticky;top:12px}}
+.nav{display:flex;gap:8px;align-items:center}
+.nav select{flex:1;font:inherit;font-size:16px;min-height:44px;border:1px solid var(--edge);border-radius:10px;padding:0 10px;background:var(--bg);color:var(--ink)}
+.btn{min-height:44px;min-width:44px;border:1px solid var(--edge);border-radius:10px;background:var(--bg);padding:0 14px;font-weight:600}
+.btn:focus-visible,.seg button:focus-visible,.sym button:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
+.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+.okb{background:var(--ok);border-color:var(--ok);color:#fff}
+h2{font-size:24px;line-height:1.15;margin:16px 0 6px;letter-spacing:-.01em}
+.ej p{margin:0 0 10px}
+.firma{display:inline-block;background:var(--panel);border:1px solid var(--edge);border-radius:8px;padding:4px 10px;font-size:15px;overflow-wrap:anywhere}
+.casos{margin:12px 0;padding:0;list-style:none;border-top:1px solid var(--edge)}
+.casos li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:6px;padding:8px 0;border-bottom:1px solid var(--edge);font-size:14px}
+.casos li code{overflow-wrap:anywhere}
+.casos .m{font-weight:800}
+.casos .si .m{color:var(--ok)}.casos .no .m{color:var(--bad)}.casos .na .m{color:var(--mute)}
+.casos small{display:block;color:var(--mute);font-size:13px}
+details{background:var(--panel);border-radius:10px;padding:10px 14px;margin-top:10px}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+.prog{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--mute);margin-top:12px}
+.prog .b{flex:1;height:10px;border-radius:5px;background:var(--panel);overflow:hidden}
+.prog .b i{display:block;height:100%;background:var(--ok);transition:width .3s}
+.mesa{background:var(--slate);border-radius:14px;overflow:hidden;box-shadow:0 0 0 1px #2a303a}
+.sym{position:sticky;top:0;z-index:2;display:flex;gap:6px;overflow-x:auto;padding:8px;background:#1b2029;border-bottom:1px solid #2a303a;scrollbar-width:none}
+.sym::-webkit-scrollbar{display:none}
+.sym button{flex:none;min-width:44px;height:44px;border:0;border-radius:8px;background:#2a313d;color:#e6e9ee;font:600 17px "JetBrains Mono",monospace;padding:0 10px}
+.sym button:active{background:var(--blue)}
+.sym .sep{flex:none;width:1px;background:#3a4250;margin:4px 2px}
+textarea#ed{display:block;width:100%;height:clamp(220px,42svh,520px);border:0;resize:vertical;background:var(--slate);color:#e6e9ee;font:16px/1.55 "JetBrains Mono",ui-monospace,monospace;padding:14px 14px 20px;tab-size:4;white-space:pre;overflow:auto;caret-color:#7fb0ff}
+textarea#ed:focus{outline:none}
+#mon{height:clamp(260px,46svh,560px);resize:vertical;overflow:hidden}
+.mesa.monaco textarea#ed,.mesa.cm textarea#ed{display:none}
+#cmw .CodeMirror{height:clamp(240px,44svh,520px);background:var(--slate);color:#d4d4d4;font:16px/1.55 "JetBrains Mono",ui-monospace,monospace}
+#cmw .CodeMirror-gutters{background:#1b2029;border-right:1px solid #2a303a}
+#cmw .CodeMirror-linenumber{color:#6b7380;padding:0 6px 0 4px}
+#cmw .CodeMirror-cursor{border-left:2px solid #7fb0ff}
+#cmw .CodeMirror-selected,#cmw .CodeMirror-focused .CodeMirror-selected{background:#264f78}
+#cmw .cm-keyword{color:#569cd6}#cmw .cm-def{color:#dcdcaa}#cmw .cm-builtin{color:#4ec9b0}#cmw .cm-string{color:#ce9178}
+#cmw .cm-number{color:#b5cea8}#cmw .cm-comment{color:#6a9955;font-style:italic}#cmw .cm-variable,#cmw .cm-variable-2,#cmw .cm-property{color:#9cdcfe}
+#cmw .cm-operator{color:#d4d4d4}#cmw .cm-atom{color:#569cd6}
+#cmw .cm-ll0,#cmw .cm-ll0 span{color:#ffd700!important}#cmw .cm-ll1,#cmw .cm-ll1 span{color:#da70d6!important}#cmw .cm-ll2,#cmw .cm-ll2 span{color:#179fff!important}
+#cmw .CodeMirror-matchingbracket{background:#3a4250;text-decoration:none}
+#cmw .cm-linea-error{background:rgba(255,80,80,.22);box-shadow:inset 3px 0 #ff5f5f}
+.CodeMirror-hints{background:#252b35;border:1px solid #3a4250;font:16px "JetBrains Mono",monospace;z-index:50}
+.CodeMirror-hint{color:#e6e9ee;padding:8px 12px}
+li.CodeMirror-hint-active{background:#2f6fe0;color:#fff}
+.acc{display:flex;flex-wrap:wrap;gap:8px;padding:10px;background:#1b2029;border-top:1px solid #2a303a}
+.acc .btn{background:#2a313d;border-color:#2a313d;color:#e6e9ee}
+.acc .pri{background:var(--blue);border-color:var(--blue)}
+.acc .esp{flex:1}
+.estado{font-size:14px;color:var(--mute);min-height:22px;margin:10px 2px 0}
+.salida{margin-top:12px}
+.pp{margin-top:12px;border:1px solid var(--edge);border-radius:14px;padding:12px;background:var(--panel)}
+.pp-top{display:flex;align-items:center;gap:8px}.pp-top h3{flex:1;margin:0;font-size:16px}
+.pp-ctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0}
+.pp-ctl input{flex:1 1 140px;min-height:44px;accent-color:var(--blue)}
+.pp-linea{margin:0 0 10px;padding:10px 12px;border-radius:10px;background:var(--slate);color:#e6e9ee;font:15px/1.5 "JetBrains Mono",monospace;white-space:pre-wrap;overflow-wrap:anywhere;border-left:4px solid #ffd700}
+.pp-marco{border:1px solid var(--edge);border-radius:10px;background:var(--bg);margin-bottom:8px;overflow:hidden}
+.pp-marco b{display:block;padding:6px 10px;font-size:14px;border-bottom:1px solid var(--edge)}
+.pp-marco table{width:100%;border-collapse:collapse;font:14px/1.4 "JetBrains Mono",monospace}
+.pp-marco td{padding:5px 10px;border-top:1px solid var(--edge);vertical-align:top;overflow-wrap:anywhere}
+.pp-marco td:first-child{width:35%;color:var(--mute)}
+.pp-marco tr.nuevo td{background:light-dark(#fff4c2,#3d3410)}
+.pp-vacio{padding:6px 10px;color:var(--mute);font-size:14px}
+.pp-dev{margin:0 0 8px;font:14px "JetBrains Mono",monospace;color:var(--ok)}
+.monaco-paso{background:rgba(255,215,0,.16);border-left:3px solid #ffd700}
+#cmw .cm-paso{background:rgba(255,215,0,.16)}
+.salida h3{font-size:16px;margin:0 0 6px}
+pre.out{margin:0;background:var(--panel);border:1px solid var(--edge);border-radius:10px;padding:12px 14px;font:14px/1.5 "JetBrains Mono",monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:260px;overflow:auto}
+pre.out .err{color:var(--bad)}
+pre.cons{background:#0e1116;color:#e6e9ee;border-color:#2a303a}
+pre.cons .err{color:#ff7b7b}
+pre.cons .expl{color:#ffd166}
+.gana{display:flex;flex-wrap:wrap;align-items:center;gap:10px;background:color-mix(in srgb,var(--ok) 14%,transparent);border:1px solid color-mix(in srgb,var(--ok) 45%,transparent);border-radius:12px;padding:12px 14px;margin-top:12px;font-weight:600}
+.gana span{flex:1}
+.nota{font-size:13px;color:var(--mute);margin-top:18px}
+.como{font-size:15px;color:var(--mute)}
+.uso{margin-top:12px}
+.uso ol{margin:8px 0 0;padding-left:20px}
+.uso li{margin-bottom:6px}
+.ejl{display:block;font-size:14px;margin-top:8px;color:var(--mute)}
+.ejc{margin:4px 0 0;background:#0e1116;color:#e6e9ee;border-radius:8px;padding:10px 12px;font:14px/1.5 "JetBrains Mono",monospace;white-space:pre;overflow-x:auto}
+.nuevo{display:block;background:color-mix(in srgb,var(--blue) 10%,transparent);border-radius:8px;padding:8px 12px;margin-bottom:10px}
+pre.sol{color:var(--ink);max-height:none}
+.scroll{overflow-x:auto;margin-top:8px}
+table.ch{border-collapse:collapse;width:100%;font-size:13px}
+.ch th{text-align:left;padding:6px 8px;border-bottom:2px solid var(--edge);font-size:14px}
+.ch td{padding:8px;border-bottom:1px solid var(--edge);vertical-align:top;white-space:pre;font-family:"JetBrains Mono",monospace}
+.ch td:first-child{font-family:Figtree,sans-serif;font-weight:600;white-space:normal}
+@media(max-width:600px){.ch thead{display:none}.ch tr{display:grid;padding-block:8px;border-bottom:1px solid var(--edge)}.ch td{border:0;padding:3px 0;display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:8px;white-space:pre-wrap}.ch td::before{content:attr(data-l);font-family:Figtree,sans-serif;color:var(--mute)}.ch td:first-child{display:block;font-size:15px}.ch td:first-child::before{content:none}}
+@media(prefers-reduced-motion:reduce){.prog .b i{transition:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Taller de código</h1>
+  <div class="seg" role="group" aria-label="Lenguaje">
+    <button id="lpy" aria-pressed="true">Python</button>
+    <button id="ljs" aria-pressed="false">JavaScript</button>
+  </div>
+  <div class="seg niv" role="group" aria-label="Nivel" id="niv">
+    <button data-n="b">Aprender</button>
+    <button data-n="i">Intermedio</button>
+    <button data-n="a">Avanzado</button>
+    <button data-n="e">Solo editor</button>
+  </div>
+</header>
+
+<main class="main">
+  <section class="ej" aria-label="Ejercicio">
+    <div class="nav">
+      <button class="btn" id="ant" aria-label="Ejercicio anterior">‹</button>
+      <select id="sel" aria-label="Elegir ejercicio"></select>
+      <button class="btn" id="sig" aria-label="Ejercicio siguiente">›</button>
+    </div>
+    <details class="uso" id="uso"><summary>Cómo se usa (leelo la primera vez)</summary><ol>
+      <li>Leé la <b>lección</b>: explica lo nuevo con un ejemplo.</li>
+      <li>En el editor oscuro, completá la función donde dice «tu código acá». Borrá la palabra <code>pass</code>, que solo ocupa el lugar.</li>
+      <li>Tocá <b>Probar</b>. La <b>consola</b> muestra lo que imprime tu programa.</li>
+      <li>Las <b>pruebas automáticas</b> marcan ✔ o ✘. Si hay un error, abajo dice qué significa. Si te trabás, mirá la pista o la solución.</li>
+    </ol></details>
+    <h2 id="tit"></h2>
+    <p id="enun"></p>
+    <p><span class="firma mono" id="firma"></span></p>
+    <ul class="casos" id="casos"></ul>
+    <p class="como" id="como">Tocá <b>Probar</b>. La <b>consola</b> muestra solo lo que imprime tu programa. Las <b>pruebas automáticas</b> llaman a tu función con los ejemplos de arriba y marcan ✔ si devuelve lo correcto.</p>
+    <details id="pistaBox"><summary>Pista: una idea, no la respuesta</summary><p id="pista" style="margin:8px 0 0"></p></details>
+    <details id="solBox"><summary>Ver la solución</summary><pre class="out sol" id="sol" style="margin-top:8px"></pre><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px"><button class="btn pri" id="usarSol">Poner en el editor y probar</button><button class="btn" id="copSol">Copiar</button></div></details>
+    <details id="chBox"><summary>Si ya sabés C: lo mismo en Python y JavaScript</summary><div class="scroll"><table class="ch stack" id="ch"></table></div></details>
+    <div class="prog"><span id="progTxt"></span><div class="b"><i id="progBar"></i></div></div>
+  </section>
+
+  <section aria-label="Editor">
+    <div class="mesa">
+      <div class="sym" id="sym"></div>
+      <textarea id="ed" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Tu código"></textarea>
+      <div class="acc">
+        <button class="btn pri" id="probar">▶ Probar</button>
+        <button class="btn" id="pasos" hidden>👣 Paso a paso</button>
+        <button class="btn" id="deshacer" aria-label="Deshacer">↶</button>
+        <span class="esp"></span>
+        <button class="btn" id="copiar">Copiar</button>
+        <button class="btn" id="reset">Empezar de nuevo</button>
+      </div>
+    </div>
+    <div class="estado" id="estado" aria-live="polite"></div>
+    <div id="gana"></div>
+    <div class="pp" id="pp" hidden>
+      <div class="pp-top"><h3 id="ppTit">Paso a paso</h3><button class="btn" id="ppX" aria-label="Cerrar paso a paso">✕</button></div>
+      <div class="pp-ctl">
+        <button class="btn" id="ppIni" aria-label="Primer paso">⏮</button>
+        <button class="btn" id="ppAnt" aria-label="Paso anterior">◀</button>
+        <button class="btn pri" id="ppSig" aria-label="Paso siguiente">▶</button>
+        <button class="btn" id="ppFin" aria-label="Último paso">⏭</button>
+        <input type="range" id="ppR" min="0" value="0" aria-label="Elegir paso">
+      </div>
+      <pre class="pp-linea" id="ppLinea"></pre>
+      <div id="ppVars"></div>
+      <h3 style="margin:12px 0 6px;font-size:15px">Lo impreso hasta acá</h3>
+      <pre class="out cons" id="ppOut"></pre>
+    </div>
+    <div class="salida">
+      <h3>Consola</h3>
+      <pre class="out cons" id="out">Todavía no corriste nada.</pre>
+      <div id="prBox" hidden><h3 style="margin-top:16px">Pruebas automáticas</h3><ul class="casos pr" id="pr"></ul></div>
+    </div>
+    <p class="nota">Tu código se guarda solo en este navegador. Python tarda un momento en cargar la primera vez. Si un bucle no termina, se corta a los 5 segundos. <code>input()</code> no funciona acá: los datos llegan como parámetros de la función.</p>
+  </section>
+</main>
+
+<script>
+{
+const PYV = '0.26.4';
+// WEB = versión de GitHub Pages: Python de verdad (Pyodide) y paso a paso. Dentro de Claude queda en false (Pyodide se traba ahí).
+const WEB = true;
+const EJB = [
+ {n:'saludar',p:['nombre'],t:'Saludar',k:'Una función recibe datos (parámetros) y devuelve un resultado con return. La última línea del editor la llama y muestra el resultado en la consola.',e:'',r:'nombre: un texto, por ejemplo "Ana"',d:'el texto "Hola, " pegado al nombre: "Hola, Ana"',c:[[['Ana'],'Hola, Ana'],[['Luis'],'Hola, Luis']],h:{py:'Podés sumar textos con + o usar f"Hola, {nombre}".',js:'Podés sumar textos con + o usar `Hola, ${nombre}`.'}},
+ {n:'doble',p:['n'],t:'El doble',k:'Las cuentas se escriben con + - * /.',e:'',r:'n: un número',d:'el doble de n',c:[[[2],4],[[0],0],[[-3],-6],[[2.5],5]],h:{py:'return n * 2',js:'return n * 2;'}},
+ {n:'es_par',p:['n'],t:'¿Es par?',k:'== compara y da verdadero o falso. % da el resto de una división: 7 % 2 es 1.',e:'',r:'n: un número entero',d:'verdadero si n es par, falso si no',c:[[[4],true],[[7],false],[[0],true],[[-2],true]],h:{py:'El resto de dividir por 2 se saca con n % 2.',js:'El resto de dividir por 2 se saca con n % 2. Usá === para comparar.'}},
+ {n:'mayor',p:['a','b'],t:'El mayor de dos',k:'if / else: elegir entre dos caminos.',e:'',r:'a y b: dos números',d:'el más grande de los dos (si son iguales, cualquiera)',c:[[[3,9],9],[[10,2],10],[[5,5],5]],h:{py:'if a > b: ... else: ...',js:'if (a > b) { ... } else { ... }'}},
+ {n:'total_pedido',p:['cantidad','precio'],t:'Total de un pedido',k:'Una función puede recibir varios datos, separados por coma.',e:'',r:'cantidad: cuántas unidades; precio: lo que vale cada una',d:'cuánto se cobra en total',c:[[[2,15000],30000],[[0,15000],0],[[3,12500],37500]],h:{py:'Una sola línea alcanza.',js:'Una sola línea alcanza.'}},
+ {n:'con_descuento',p:['total','porcentaje'],t:'Precio con descuento',k:'Cuentas con porcentajes. Ojo: en Python la división / siempre da decimales (10 / 4 = 2.5), y // da la división entera (10 // 4 = 2).',e:'',r:'total: el precio; porcentaje: el descuento, por ejemplo 10',d:'el total con el descuento ya restado (10 % de 10000 → 9000)',c:[[[10000,10],9000],[[5000,0],5000],[[20000,25],15000]],h:{py:'El descuento es total * porcentaje / 100.',js:'El descuento es total * porcentaje / 100.'}},
+ {n:'sumar_lista',p:['numeros'],t:'Sumar una lista',k:'Listas y for: recorrer elemento por elemento, de principio a fin.',e:'',r:'numeros: una lista de números, por ejemplo [1, 2, 3]',d:'la suma de todos, recorriendo la lista con un for (sin usar sum)',c:[[[[1,2,3]],6],[[[]],0],[[[10,-5]],5]],h:{py:'Empezá con total = 0 y usá for x in numeros:',js:'Empezá con let total = 0 y usá for (const x of numeros) { }'}},
+ {n:'promedio',p:['numeros'],t:'Promedio',k:'Cuidar el caso especial (lista vacía) antes de dividir.',e:'',r:'numeros: una lista de números',d:'el promedio; si la lista está vacía, 0',c:[[[[2,4,6]],4],[[[5]],5],[[[]],0],[[[1,2]],1.5]],h:{py:'len(numeros) da la cantidad. Primero fijate si es 0.',js:'numeros.length da la cantidad. Primero fijate si es 0.'}},
+ {n:'maximo',p:['numeros'],t:'El más grande',k:'Guardar el mejor hasta ahora mientras recorrés la lista.',e:'',r:'numeros: una lista que nunca viene vacía',d:'el número más grande, sin usar max',c:[[[[3,9,2]],9],[[[-5,-1,-9]],-1],[[[7]],7]],h:{py:'Arrancá con el primero: m = numeros[0]. Ojo: no arranques en 0, mirá el segundo caso.',js:'Arrancá con el primero: let m = numeros[0]. Ojo: no arranques en 0, mirá el segundo caso.'}},
+ {n:'invertir',p:['texto'],t:'Texto al revés',k:'Un texto se puede recorrer letra por letra, como una lista.',e:'',r:'texto: una palabra',d:'la misma palabra al revés',c:[[['hola'],'aloh'],[[''],''],[['gas'],'sag']],h:{py:'texto[::-1] lo hace en un paso, pero probá también con un bucle.',js:'texto.split("").reverse().join("")'}},
+ {n:'contar_vocales',p:['texto'],t:'Contar vocales',k:'Contador: arranca en 0 y suma 1 cada vez que se cumple algo.',e:'',r:'texto: una palabra',d:'cuántas vocales tiene, contando mayúsculas',c:[[['ventana'],3],[['xyz'],0],[['AEIOU'],5]],h:{py:'Pasalo a minúsculas con texto.lower() y preguntá if letra in "aeiou".',js:'Pasalo a minúsculas con texto.toLowerCase() y usá "aeiou".includes(letra).'}},
+ {n:'es_palindromo',p:['texto'],t:'Palíndromo',k:'Funciones de texto: pasar a minúsculas y sacar espacios.',e:'',r:'texto: una frase',d:'verdadero si se lee igual al revés (sin contar espacios ni mayúsculas)',c:[[['neuquen'],true],[['Anita lava la tina'],true],[['ventana'],false]],h:{py:'Limpiá: t = texto.lower().replace(" ", ""). Después comparalo con t[::-1].',js:'Limpiá: const t = texto.toLowerCase().replaceAll(" ", ""). Después comparalo con su versión al revés.'}},
+ {n:'fizzbuzz',p:['n'],t:'FizzBuzz',k:'El orden de los if importa: el caso más específico va primero.',e:'',r:'n: un número',d:'"FizzBuzz" si es múltiplo de 3 y de 5; "Fizz" si solo de 3; "Buzz" si solo de 5; si no, el número como texto',c:[[[3],'Fizz'],[[10],'Buzz'],[[15],'FizzBuzz'],[[7],'7']],h:{py:'El orden importa: preguntá primero por el caso de 15. str(n) lo pasa a texto.',js:'El orden importa: preguntá primero por el caso de 15. String(n) lo pasa a texto.'}},
+ {n:'stock_restante',p:['stock','pedidos'],t:'Stock que queda',k:'Combinar lo aprendido: sumar una lista y después decidir con if.',e:'',r:'stock: unidades que hay; pedidos: lista con las unidades de cada pedido',d:'lo que queda después de todos los pedidos; si no alcanza, -1',c:[[[20,[2,3,5]],10],[[5,[3,3]],-1],[[8,[]],8],[[6,[6]],0]],h:{py:'Sumá los pedidos y después compará. Ojo con el último caso: quedar en 0 sí alcanza.',js:'Sumá los pedidos y después compará. Ojo con el último caso: quedar en 0 sí alcanza.'}},
+ {n:'cierre_caja',p:['movimientos'],t:'Cierre de caja',k:'Listas dentro de listas: cada movimiento trae dos datos.',e:'',r:'movimientos: lista de [tipo, monto]; tipo es "efectivo", "transferencia" o "gasto"',d:'efectivo + transferencias − gastos',c:[[[[['efectivo',30000],['transferencia',15000],['gasto',5000]]],40000],[[[]],0],[[[['gasto',1000]]],-1000]],h:{py:'for tipo, monto in movimientos: y un if por cada tipo.',js:'for (const [tipo, monto] of movimientos) { } y un if por cada tipo.'}},
+ {n:'vuelto',p:['pago','total'],t:'Dar el vuelto',k:'Un while dentro de un for: repetir mientras se pueda.',e:'',r:'pago: con cuánto pagó; total: lo que costaba',d:'la lista de billetes del vuelto, de mayor a menor (1000, 500, 100, 50, 10)',c:[[[2000,350],[1000,500,100,50]],[[1000,1000],[]],[[5000,2730],[1000,1000,100,100,50,10,10]]],h:{py:'resto = pago - total. Para cada billete: while resto >= billete: lo agregás y lo restás.',js:'let resto = pago - total. Para cada billete: while (resto >= billete) { lo agregás con push y lo restás }'}}
+];
+const EJI = [{"n": "contar_palabras", "p": ["texto"], "t": "Contar palabras", "e": "", "r": "texto: una frase, puede tener espacios de más", "d": "cuántas palabras tiene", "c": [[["hola que tal"], 3], [[""], 0], [["  uno   dos "], 2]], "h": {"py": "texto.split() sin nada adentro separa por cualquier cantidad de espacios.", "js": "texto.trim().split(/\\s+/) separa por espacios; cuidado con el texto vacío."}}, {"n": "frecuencias", "p": ["texto"], "t": "Frecuencia de letras", "e": "", "r": "texto: una palabra", "d": "un diccionario (objeto en JavaScript) con cuántas veces aparece cada letra, en el orden en que aparecen", "c": [[["banana"], {"b": 1, "a": 3, "n": 2}], [[""], {}], [["oso"], {"o": 2, "s": 1}]], "h": {"py": "Arrancá con d = {} y usá d[letra] = d.get(letra, 0) + 1.", "js": "Arrancá con const d = {} y usá d[letra] = (d[letra] || 0) + 1."}}, {"n": "aplanar", "p": ["listas"], "t": "Aplanar listas", "e": "", "r": "listas: una lista de listas, por ejemplo [[1, 2], [3]]", "d": "una sola lista con todos los elementos en orden", "c": [[[[[1, 2], [3], []]], [1, 2, 3]], [[[]], []], [[[["a"], ["b", "c"]]], ["a", "b", "c"]]], "h": {"py": "Dos for, uno adentro del otro, y append.", "js": "Dos for, uno adentro del otro, y push."}}, {"n": "sin_repetidos", "p": ["lista"], "t": "Sacar repetidos", "e": "", "r": "lista: números, algunos repetidos", "d": "la lista sin repetidos, dejando la primera aparición de cada uno", "c": [[[[3, 1, 3, 2, 1]], [3, 1, 2]], [[[]], []], [[[5, 5, 5]], [5]]], "h": {"py": "Antes de agregar, preguntá if x not in r.", "js": "Antes de agregar, preguntá if (!r.includes(x))."}}, {"n": "capitalizar", "p": ["texto"], "t": "Mayúscula en cada palabra", "e": "", "r": "texto: palabras separadas por un espacio", "d": "el mismo texto con la primera letra de cada palabra en mayúscula", "c": [[["hola mundo"], "Hola Mundo"], [[""], ""], [["el sol sale"], "El Sol Sale"]], "h": {"py": "p[:1].upper() + p[1:] arregla una palabra. \" \".join(lista) las vuelve a unir.", "js": "p.charAt(0).toUpperCase() + p.slice(1) arregla una palabra. lista.join(\" \") las vuelve a unir."}}, {"n": "segundo_mayor", "p": ["numeros"], "t": "El segundo más grande", "e": "", "r": "numeros: una lista de números", "d": "el segundo valor más grande distinto del mayor; si no hay, None (null en JavaScript)", "c": [[[[4, 9, 7]], 7], [[[5, 5]], null], [[[1, 2, 2]], 1]], "h": {"py": "Sacá los repetidos con set(numeros), ordená con sorted y mirá el anteúltimo.", "js": "Sacá los repetidos con [...new Set(numeros)], ordená con sort((a, b) => a - b) y mirá el anteúltimo."}}, {"n": "rotar", "p": ["lista", "k"], "t": "Rotar una lista", "e": "", "r": "lista: elementos; k: cuántos lugares rotar a la derecha", "d": "la lista rotada; el último pasa a ser el primero, k veces", "c": [[[[1, 2, 3, 4], 1], [4, 1, 2, 3]], [[[1, 2, 3], 0], [1, 2, 3]], [[[1, 2, 3, 4], 5], [4, 1, 2, 3]], [[[], 3], []]], "h": {"py": "Si la lista está vacía, devolvela. Después k = k % len(lista) y cortá con lista[-k:] + lista[:-k].", "js": "Si está vacía, devolvela. Después k = k % lista.length y usá slice."}}, {"n": "es_anagrama", "p": ["a", "b"], "t": "Anagramas", "e": "", "r": "a y b: dos palabras o frases", "d": "verdadero si tienen las mismas letras en otro orden (sin contar espacios ni mayúsculas)", "c": [[["roma", "amor"], true], [["Hola", "halo"], true], [["sol", "los "], true], [["abc", "abd"], false]], "h": {"py": "Limpiá las dos (lower y replace) y compará sorted(a) con sorted(b).", "js": "Limpiá las dos y compará a.split(\"\").sort().join(\"\") con lo mismo de b."}}];
+const EJA = [{"n": "fibonacci", "p": ["n"], "t": "Fibonacci", "e": "", "r": "n: la posición (0, 1, 2…)", "d": "el número de Fibonacci en esa posición: 0, 1, 1, 2, 3, 5, 8…", "c": [[[0], 0], [[1], 1], [[10], 55], [[30], 832040]], "h": {"py": "Con recursión se cuelga en 30. Usá dos variables a, b y un for.", "js": "Con recursión se vuelve lento en 30. Usá dos variables a, b y un for."}}, {"n": "es_primo", "p": ["n"], "t": "¿Es primo?", "e": "", "r": "n: un número entero", "d": "verdadero si n es primo (solo se divide por 1 y por sí mismo)", "c": [[[1], false], [[2], true], [[17], true], [[21], false], [[97], true]], "h": {"py": "Alcanza con probar divisores hasta la raíz: while d * d <= n.", "js": "Alcanza con probar divisores hasta la raíz: for (let d = 2; d * d <= n; d++)."}}, {"n": "parentesis_ok", "p": ["texto"], "t": "Paréntesis balanceados", "e": "", "r": "texto: puede tener ( ) [ ] { } y otras letras", "d": "verdadero si cada uno abre y cierra bien, en el orden correcto", "c": [[["(a[b]{c})"], true], [["(]"], false], [["(("], false], [[""], true], [[")("], false]], "h": {"py": "Usá una lista como pila: al abrir, append; al cerrar, fijate que el último coincida y hacé pop.", "js": "Usá un array como pila: al abrir, push; al cerrar, fijate que el último coincida y hacé pop."}}, {"n": "romano", "p": ["n"], "t": "Números romanos", "e": "", "r": "n: un número de 1 a 3999", "d": "el número escrito en romano", "c": [[[4], "IV"], [[9], "IX"], [[14], "XIV"], [[1994], "MCMXCIV"], [[3999], "MMMCMXCIX"]], "h": {"py": "Tabla de valores de mayor a menor, incluyendo 900 CM, 400 CD, 90 XC, 40 XL, 9 IX y 4 IV; restá mientras puedas.", "js": "Tabla de valores de mayor a menor, incluyendo 900 CM, 400 CD, 90 XC, 40 XL, 9 IX y 4 IV; restá mientras puedas."}}, {"n": "binario", "p": ["n"], "t": "Pasar a binario", "e": "", "r": "n: un entero de 0 en adelante", "d": "el número en binario, como texto, sin usar bin ni toString(2)", "c": [[[0], "0"], [[5], "101"], [[255], "11111111"], [[8], "1000"]], "h": {"py": "Dividí por 2 y guardá el resto (n % 2) adelante del texto, hasta que n llegue a 0.", "js": "Dividí por 2 (Math.floor) y guardá el resto adelante del texto, hasta que n llegue a 0."}}, {"n": "busqueda_binaria", "p": ["lista", "x"], "t": "Búsqueda binaria", "e": "", "r": "lista: números ordenados de menor a mayor; x: el que buscás", "d": "la posición de x, o -1 si no está (sin recorrer toda la lista)", "c": [[[[1, 3, 5, 7, 9], 7], 3], [[[1, 3, 5], 4], -1], [[[], 1], -1], [[[2, 4, 6, 8], 2], 0]], "h": {"py": "Guardá inicio y fin. Mirá el del medio: si es más chico, buscá a la derecha; si es más grande, a la izquierda.", "js": "Guardá inicio y fin. Mirá el del medio (Math.floor): si es más chico, buscá a la derecha; si no, a la izquierda."}}, {"n": "comprimir", "p": ["texto"], "t": "Comprimir texto", "e": "", "r": "texto: letras, a veces repetidas seguidas", "d": "cada letra seguida de cuántas veces se repite seguida: \"aaabcc\" → \"a3b1c2\"", "c": [[["aaabcc"], "a3b1c2"], [[""], ""], [["abc"], "a1b1c1"], [["zzzz"], "z4"]], "h": {"py": "Recorré con un índice y contá mientras la letra siguiente sea igual.", "js": "Recorré con un índice y contá mientras la letra siguiente sea igual."}}, {"n": "transpuesta", "p": ["m"], "t": "Matriz transpuesta", "e": "", "r": "m: una matriz (lista de filas), por ejemplo [[1, 2, 3], [4, 5, 6]]", "d": "la matriz con filas y columnas intercambiadas", "c": [[[[[1, 2, 3], [4, 5, 6]]], [[1, 4], [2, 5], [3, 6]]], [[[]], []], [[[[7]]], [[7]]]], "h": {"py": "La fila nueva j se arma con m[i][j] de cada fila i.", "js": "La fila nueva j se arma con m[i][j] de cada fila i."}}];
+const NIV = {b: EJB, i: EJI, a: EJA, e: []};
+let EJ = EJB;
+const SOL = {py:{"saludar": "return \"Hola, \" + nombre", "doble": "return n * 2", "es_par": "return n % 2 == 0", "mayor": "if a > b:\n    return a\nreturn b", "total_pedido": "return cantidad * precio", "con_descuento": "return total - total * porcentaje / 100", "sumar_lista": "total = 0\nfor x in numeros:\n    total = total + x\nreturn total", "promedio": "if len(numeros) == 0:\n    return 0\ntotal = 0\nfor x in numeros:\n    total += x\nreturn total / len(numeros)", "maximo": "m = numeros[0]\nfor x in numeros:\n    if x > m:\n        m = x\nreturn m", "invertir": "r = \"\"\nfor letra in texto:\n    r = letra + r\nreturn r", "contar_vocales": "c = 0\nfor letra in texto.lower():\n    if letra in \"aeiou\":\n        c += 1\nreturn c", "es_palindromo": "t = texto.lower().replace(\" \", \"\")\nreturn t == t[::-1]", "fizzbuzz": "if n % 15 == 0:\n    return \"FizzBuzz\"\nif n % 3 == 0:\n    return \"Fizz\"\nif n % 5 == 0:\n    return \"Buzz\"\nreturn str(n)", "stock_restante": "total = 0\nfor p in pedidos:\n    total += p\nif total > stock:\n    return -1\nreturn stock - total", "cierre_caja": "total = 0\nfor tipo, monto in movimientos:\n    if tipo == \"gasto\":\n        total -= monto\n    else:\n        total += monto\nreturn total", "vuelto": "resto = pago - total\nbilletes = []\nfor b in [1000, 500, 100, 50, 10]:\n    while resto >= b:\n        billetes.append(b)\n        resto -= b\nreturn billetes"},js:{"saludar": "return \"Hola, \" + nombre;", "doble": "return n * 2;", "es_par": "return n % 2 === 0;", "mayor": "if (a > b) {\n  return a;\n}\nreturn b;", "total_pedido": "return cantidad * precio;", "con_descuento": "return total - total * porcentaje / 100;", "sumar_lista": "let total = 0;\nfor (const x of numeros) {\n  total = total + x;\n}\nreturn total;", "promedio": "if (numeros.length === 0) {\n  return 0;\n}\nlet total = 0;\nfor (const x of numeros) {\n  total += x;\n}\nreturn total / numeros.length;", "maximo": "let m = numeros[0];\nfor (const x of numeros) {\n  if (x > m) {\n    m = x;\n  }\n}\nreturn m;", "invertir": "let r = \"\";\nfor (const letra of texto) {\n  r = letra + r;\n}\nreturn r;", "contar_vocales": "let c = 0;\nfor (const letra of texto.toLowerCase()) {\n  if (\"aeiou\".includes(letra)) {\n    c++;\n  }\n}\nreturn c;", "es_palindromo": "const t = texto.toLowerCase().replaceAll(\" \", \"\");\nreturn t === t.split(\"\").reverse().join(\"\");", "fizzbuzz": "if (n % 15 === 0) return \"FizzBuzz\";\nif (n % 3 === 0) return \"Fizz\";\nif (n % 5 === 0) return \"Buzz\";\nreturn String(n);", "stock_restante": "let total = 0;\nfor (const p of pedidos) {\n  total += p;\n}\nif (total > stock) {\n  return -1;\n}\nreturn stock - total;", "cierre_caja": "let total = 0;\nfor (const [tipo, monto] of movimientos) {\n  if (tipo === \"gasto\") {\n    total -= monto;\n  } else {\n    total += monto;\n  }\n}\nreturn total;", "vuelto": "let resto = pago - total;\nconst billetes = [];\nfor (const b of [1000, 500, 100, 50, 10]) {\n  while (resto >= b) {\n    billetes.push(b);\n    resto -= b;\n  }\n}\nreturn billetes;"}};
+const CHEAT = [["Función", "int doble(int n) {\n  return n * 2;\n}", "def doble(n):\n    return n * 2", "function doble(n) {\n  return n * 2;\n}"], ["Bloques", "{ ... } y ;", "Sin llaves ni ;\nla sangría (4 espacios)\nmarca qué va adentro", "{ ... } y ; (igual que C)"], ["Variable", "int x = 0;", "x = 0", "let x = 0;"], ["if / else", "if (a > b) { ... }\nelse { ... }", "if a > b:\n    ...\nelse:\n    ...", "if (a > b) { ... }\nelse { ... }"], ["for de 0 a n", "for (i=0; i<n; i++)", "for i in range(n):", "for (let i=0; i<n; i++)"], ["Recorrer lista", "for (i=0; i<len; i++)\n  x = v[i];", "for x in lista:", "for (const x of lista)"], ["while", "while (x > 0) { ... }", "while x > 0:", "while (x > 0) { ... }"], ["Largo", "(lo llevás vos)", "len(lista)", "lista.length"], ["Agregar", "(realloc...)", "lista.append(x)", "lista.push(x)"], ["Igual / distinto", "==  !=", "==  !=", "===  !=="], ["y / o / no", "&&  ||  !", "and  or  not", "&&  ||  !"], ["Verdadero", "1 / 0", "True / False", "true / false"], ["Imprimir", "printf(\"%d\", x);", "print(x)", "console.log(x);"], ["Comentario", "// texto", "# texto", "// texto"], ["Número a texto", "sprintf(...)", "str(n)", "String(n)"]];
+const LEC = {"saludar": {"t": "Una función es como una receta con nombre: recibe datos (se llaman parámetros), hace algo con ellos y entrega un resultado con return. Los textos van entre comillas y se pegan con +. Para ver algo en pantalla se usa print (en JavaScript, console.log).", "py": "def repetir(palabra):\n    return palabra + palabra\n\nprint(repetir(\"ja\"))   # muestra: jaja", "js": "function repetir(palabra) {\n  return palabra + palabra;\n}\n\nconsole.log(repetir(\"ja\"));   // muestra: jaja"}, "doble": {"t": "Con números se hacen cuentas: + suma, - resta, * multiplica y / divide.", "py": "def triple(n):\n    return n * 3\n\nprint(triple(5))   # muestra: 15", "js": "function triple(n) {\n  return n * 3;\n}\n\nconsole.log(triple(5));   // muestra: 15"}, "es_par": {"t": "Una comparación da sí o no: True o False (en JavaScript, true o false). == pregunta si dos cosas son iguales (en JavaScript se usa ===). % da el resto de una división: 7 % 2 es 1 y 8 % 2 es 0.", "py": "def es_cero(n):\n    return n == 0\n\nprint(es_cero(0))   # muestra: True\nprint(es_cero(5))   # muestra: False", "js": "function esCero(n) {\n  return n === 0;\n}\n\nconsole.log(esCero(0));   // muestra: true\nconsole.log(esCero(5));   // muestra: false"}, "mayor": {"t": "if sirve para decidir: si la condición se cumple, hace una cosa; si no (else), hace otra. En Python, lo que va adentro del if se corre 4 espacios a la derecha (botón ⇥). En JavaScript va entre llaves { }.", "py": "def signo(n):\n    if n >= 0:\n        return \"positivo\"\n    else:\n        return \"negativo\"\n\nprint(signo(-3))   # muestra: negativo", "js": "function signo(n) {\n  if (n >= 0) {\n    return \"positivo\";\n  } else {\n    return \"negativo\";\n  }\n}\n\nconsole.log(signo(-3));   // muestra: negativo"}, "total_pedido": {"t": "Una función puede recibir varios datos, separados por coma. Adentro, cada uno se usa por su nombre.", "py": "def area(base, altura):\n    return base * altura\n\nprint(area(3, 4))   # muestra: 12", "js": "function area(base, altura) {\n  return base * altura;\n}\n\nconsole.log(area(3, 4));   // muestra: 12"}, "con_descuento": {"t": "Un porcentaje es multiplicar y dividir por 100: el 20 % de 500 es 500 * 20 / 100, o sea 100.", "py": "def iva(precio):\n    return precio * 21 / 100\n\nprint(iva(1000))   # muestra: 210.0", "js": "function iva(precio) {\n  return precio * 21 / 100;\n}\n\nconsole.log(iva(1000));   // muestra: 210"}, "sumar_lista": {"t": "Una lista guarda varios valores juntos: [3, 5, 8]. for recorre la lista y toma los valores de a uno. Una variable puede ir acumulando: arranca en 0 y en cada vuelta le sumás algo.", "py": "def contar(lista):\n    cuantos = 0\n    for x in lista:\n        cuantos = cuantos + 1\n    return cuantos\n\nprint(contar([4, 7, 9]))   # muestra: 3", "js": "function contar(lista) {\n  let cuantos = 0;\n  for (const x of lista) {\n    cuantos = cuantos + 1;\n  }\n  return cuantos;\n}\n\nconsole.log(contar([4, 7, 9]));   // muestra: 3"}, "promedio": {"t": "El promedio es la suma dividida por la cantidad. len(lista) dice cuántos elementos tiene (en JavaScript, lista.length). Antes de dividir, fijate que no sea cero: dividir por cero da error.", "py": "print(len([4, 7, 9]))   # muestra: 3\nprint(len([]))          # muestra: 0", "js": "console.log([4, 7, 9].length);   // muestra: 3\nconsole.log([].length);          // muestra: 0"}, "maximo": {"t": "Para buscar el más grande: guardás el primero de la lista y, mientras recorrés, si aparece uno mayor, lo reemplazás. lista[0] es el primer elemento.", "py": "def menor(lista):\n    m = lista[0]\n    for x in lista:\n        if x < m:\n            m = x\n    return m\n\nprint(menor([5, 2, 8]))   # muestra: 2", "js": "function menor(lista) {\n  let m = lista[0];\n  for (const x of lista) {\n    if (x < m) {\n      m = x;\n    }\n  }\n  return m;\n}\n\nconsole.log(menor([5, 2, 8]));   // muestra: 2"}, "invertir": {"t": "Un texto también se recorre con for, letra por letra. Si cada letra la pegás adelante de lo que ya tenés, el texto queda al revés.", "py": "for letra in \"sol\":\n    print(letra)\n# muestra: s, o, l (una por línea)", "js": "for (const letra of \"sol\") {\n  console.log(letra);\n}\n// muestra: s, o, l (una por línea)"}, "contar_vocales": {"t": "Un contador arranca en 0 y suma 1 cada vez que pasa algo. in pregunta si algo está adentro de otra cosa: \"a\" in \"aeiou\" es True (en JavaScript: \"aeiou\".includes(\"a\")). .lower() pasa un texto a minúsculas (en JavaScript, .toLowerCase()).", "py": "def contar_a(texto):\n    c = 0\n    for letra in texto:\n        if letra == \"a\":\n            c = c + 1\n    return c\n\nprint(contar_a(\"banana\"))   # muestra: 3", "js": "function contarA(texto) {\n  let c = 0;\n  for (const letra of texto) {\n    if (letra === \"a\") {\n      c = c + 1;\n    }\n  }\n  return c;\n}\n\nconsole.log(contarA(\"banana\"));   // muestra: 3"}, "es_palindromo": {"t": "Los textos traen funciones listas para usar: .lower() pasa a minúsculas y .replace(\" \", \"\") saca los espacios. Un palíndromo se lee igual al derecho y al revés.", "py": "print(\"Hola Mundo\".lower().replace(\" \", \"\"))   # muestra: holamundo\nprint(\"sol\"[::-1])                           # muestra: los", "js": "console.log(\"Hola Mundo\".toLowerCase().replaceAll(\" \", \"\"));   // muestra: holamundo\nconsole.log(\"sol\".split(\"\").reverse().join(\"\"));              // muestra: los"}, "fizzbuzz": {"t": "Para elegir entre varios caminos se usa if, elif, else (en JavaScript: if, else if, else). Se revisan en orden y gana el primero que se cumple. str(n) convierte un número en texto (en JavaScript, String(n)).", "py": "def nota(n):\n    if n >= 7:\n        return \"aprobado\"\n    elif n >= 4:\n        return \"recupera\"\n    else:\n        return \"desaprobado\"\n\nprint(nota(5))   # muestra: recupera", "js": "function nota(n) {\n  if (n >= 7) {\n    return \"aprobado\";\n  } else if (n >= 4) {\n    return \"recupera\";\n  } else {\n    return \"desaprobado\";\n  }\n}\n\nconsole.log(nota(5));   // muestra: recupera"}, "stock_restante": {"t": "Acá se junta lo aprendido: primero recorrés la lista y sumás, y después decidís con if. total += x es una forma corta de escribir total = total + x.", "py": "def alcanza(plata, precios):\n    total = 0\n    for p in precios:\n        total += p\n    return plata >= total\n\nprint(alcanza(1000, [300, 500]))   # muestra: True", "js": "function alcanza(plata, precios) {\n  let total = 0;\n  for (const p of precios) {\n    total += p;\n  }\n  return plata >= total;\n}\n\nconsole.log(alcanza(1000, [300, 500]));   // muestra: true"}, "cierre_caja": {"t": "Una lista puede tener listas adentro: [[\"pan\", 300], [\"leche\", 900]]. En el for podés separar los dos datos de cada una y darles nombre.", "py": "def total_compras(items):\n    total = 0\n    for nombre, precio in items:\n        total = total + precio\n    return total\n\nprint(total_compras([[\"pan\", 300], [\"leche\", 900]]))   # muestra: 1200", "js": "function totalCompras(items) {\n  let total = 0;\n  for (const [nombre, precio] of items) {\n    total = total + precio;\n  }\n  return total;\n}\n\nconsole.log(totalCompras([[\"pan\", 300], [\"leche\", 900]]));   // muestra: 1200"}, "vuelto": {"t": "while repite mientras la condición se cumpla. .append(x) agrega x al final de una lista (en JavaScript, .push(x)).", "py": "def cuenta_regresiva(n):\n    numeros = []\n    while n > 0:\n        numeros.append(n)\n        n = n - 1\n    return numeros\n\nprint(cuenta_regresiva(3))   # muestra: [3, 2, 1]", "js": "function cuentaRegresiva(n) {\n  const numeros = [];\n  while (n > 0) {\n    numeros.push(n);\n    n = n - 1;\n  }\n  return numeros;\n}\n\nconsole.log(cuentaRegresiva(3));   // muestra: [3, 2, 1]"}};
+Object.assign(SOL.py, {"contar_palabras": "return len(texto.split())", "frecuencias": "d = {}\nfor letra in texto:\n    d[letra] = d.get(letra, 0) + 1\nreturn d", "aplanar": "r = []\nfor sub in listas:\n    for x in sub:\n        r.append(x)\nreturn r", "sin_repetidos": "r = []\nfor x in lista:\n    if x not in r:\n        r.append(x)\nreturn r", "capitalizar": "partes = []\nfor p in texto.split(\" \"):\n    partes.append(p[:1].upper() + p[1:])\nreturn \" \".join(partes)", "segundo_mayor": "distintos = sorted(set(numeros))\nif len(distintos) < 2:\n    return None\nreturn distintos[-2]", "rotar": "if not lista:\n    return []\nk = k % len(lista)\nif k == 0:\n    return lista[:]\nreturn lista[-k:] + lista[:-k]", "es_anagrama": "a = sorted(a.lower().replace(\" \", \"\"))\nb = sorted(b.lower().replace(\" \", \"\"))\nreturn a == b", "fibonacci": "a, b = 0, 1\nfor _ in range(n):\n    a, b = b, a + b\nreturn a", "es_primo": "if n < 2:\n    return False\nd = 2\nwhile d * d <= n:\n    if n % d == 0:\n        return False\n    d += 1\nreturn True", "parentesis_ok": "pares = {\")\": \"(\", \"]\": \"[\", \"}\": \"{\"}\npila = []\nfor c in texto:\n    if c in \"([{\":\n        pila.append(c)\n    elif c in pares:\n        if not pila or pila.pop() != pares[c]:\n            return False\nreturn len(pila) == 0", "romano": "tabla = [[1000, \"M\"], [900, \"CM\"], [500, \"D\"], [400, \"CD\"], [100, \"C\"], [90, \"XC\"], [50, \"L\"], [40, \"XL\"], [10, \"X\"], [9, \"IX\"], [5, \"V\"], [4, \"IV\"], [1, \"I\"]]\nr = \"\"\nfor valor, letra in tabla:\n    while n >= valor:\n        r += letra\n        n -= valor\nreturn r", "binario": "if n == 0:\n    return \"0\"\nr = \"\"\nwhile n > 0:\n    r = str(n % 2) + r\n    n = n // 2\nreturn r", "busqueda_binaria": "ini, fin = 0, len(lista) - 1\nwhile ini <= fin:\n    m = (ini + fin) // 2\n    if lista[m] == x:\n        return m\n    if lista[m] < x:\n        ini = m + 1\n    else:\n        fin = m - 1\nreturn -1", "comprimir": "r = \"\"\ni = 0\nwhile i < len(texto):\n    j = i\n    while j < len(texto) and texto[j] == texto[i]:\n        j += 1\n    r += texto[i] + str(j - i)\n    i = j\nreturn r", "transpuesta": "if not m:\n    return []\nr = []\nfor j in range(len(m[0])):\n    fila = []\n    for i in range(len(m)):\n        fila.append(m[i][j])\n    r.append(fila)\nreturn r"});
+Object.assign(SOL.js, {"contar_palabras": "const t = texto.trim();\nif (t === \"\") return 0;\nreturn t.split(/\\s+/).length;", "frecuencias": "const d = {};\nfor (const letra of texto) {\n  d[letra] = (d[letra] || 0) + 1;\n}\nreturn d;", "aplanar": "const r = [];\nfor (const sub of listas) {\n  for (const x of sub) {\n    r.push(x);\n  }\n}\nreturn r;", "sin_repetidos": "const r = [];\nfor (const x of lista) {\n  if (!r.includes(x)) r.push(x);\n}\nreturn r;", "capitalizar": "return texto.split(\" \").map(p => p.charAt(0).toUpperCase() + p.slice(1)).join(\" \");", "segundo_mayor": "const d = [...new Set(numeros)].sort((a, b) => a - b);\nif (d.length < 2) return null;\nreturn d[d.length - 2];", "rotar": "if (lista.length === 0) return [];\nk = k % lista.length;\nreturn lista.slice(lista.length - k).concat(lista.slice(0, lista.length - k));", "es_anagrama": "const f = t => t.toLowerCase().replaceAll(\" \", \"\").split(\"\").sort().join(\"\");\nreturn f(a) === f(b);", "fibonacci": "let a = 0, b = 1;\nfor (let i = 0; i < n; i++) {\n  [a, b] = [b, a + b];\n}\nreturn a;", "es_primo": "if (n < 2) return false;\nfor (let d = 2; d * d <= n; d++) {\n  if (n % d === 0) return false;\n}\nreturn true;", "parentesis_ok": "const pares = {\")\": \"(\", \"]\": \"[\", \"}\": \"{\"};\nconst pila = [];\nfor (const c of texto) {\n  if (\"([{\".includes(c)) pila.push(c);\n  else if (c in pares) {\n    if (pila.length === 0 || pila.pop() !== pares[c]) return false;\n  }\n}\nreturn pila.length === 0;", "romano": "const tabla = [[1000, \"M\"], [900, \"CM\"], [500, \"D\"], [400, \"CD\"], [100, \"C\"], [90, \"XC\"], [50, \"L\"], [40, \"XL\"], [10, \"X\"], [9, \"IX\"], [5, \"V\"], [4, \"IV\"], [1, \"I\"]];\nlet r = \"\";\nfor (const [valor, letra] of tabla) {\n  while (n >= valor) {\n    r += letra;\n    n -= valor;\n  }\n}\nreturn r;", "binario": "if (n === 0) return \"0\";\nlet r = \"\";\nwhile (n > 0) {\n  r = String(n % 2) + r;\n  n = Math.floor(n / 2);\n}\nreturn r;", "busqueda_binaria": "let ini = 0, fin = lista.length - 1;\nwhile (ini <= fin) {\n  const m = Math.floor((ini + fin) / 2);\n  if (lista[m] === x) return m;\n  if (lista[m] < x) ini = m + 1;\n  else fin = m - 1;\n}\nreturn -1;", "comprimir": "let r = \"\";\nlet i = 0;\nwhile (i < texto.length) {\n  let j = i;\n  while (j < texto.length && texto[j] === texto[i]) j++;\n  r += texto[i] + String(j - i);\n  i = j;\n}\nreturn r;", "transpuesta": "if (m.length === 0) return [];\nconst r = [];\nfor (let j = 0; j < m[0].length; j++) {\n  const fila = [];\n  for (let i = 0; i < m.length; i++) fila.push(m[i][j]);\n  r.push(fila);\n}\nreturn r;"});
+const LIBRE = -1;
+const camel = s => s.replace(/_(\w)/g, (_, c) => c.toUpperCase());
+const fname = (ej, lang) => lang === 'js' ? camel(ej.n) : ej.n;
+const show = (v, lang) => { const s = JSON.stringify(v); return lang === 'py' ? s.replace(/\btrue\b/g, 'True').replace(/\bfalse\b/g, 'False').replace(/\bnull\b/g, 'None') : s; };
+const llamada = (ej, args, lang) => fname(ej, lang) + '(' + args.map(a => show(a, lang)).join(', ') + ')';
+const muestra = (ej, lang) => lang === 'py' ? `\n# Esto llama a tu función y muestra lo que devuelve:\nprint(${llamada(ej, ej.c[0][0], 'py')})\n` : `\n// Esto llama a tu función y muestra lo que devuelve:\nconsole.log(${llamada(ej, ej.c[0][0], 'js')});\n`;
+const inicio = (ej, lang) => {
+  if (!ej) return lang === 'py' ? '# Modo libre: escribí lo que quieras y tocá Probar\nfor i in range(3):\n    print("vuelta", i)\n' : '// Modo libre: escribí lo que quieras y tocá Probar\nfor (let i = 0; i < 3; i++) {\n  console.log("vuelta", i);\n}\n';
+  return (lang === 'py' ? `def ${ej.n}(${ej.p.join(', ')}):\n    # tu código acá\n    pass\n` : `function ${camel(ej.n)}(${ej.p.join(', ')}) {\n  // tu código acá\n}\n`) + muestra(ej, lang);
+};
+
+// ---------- estado guardado ----------
+const K = 'taller-codigo-v1';
+let S = {lang: 'py', nivel: 'b', idx: 0, codes: {}, done: {}};
+try { Object.assign(S, JSON.parse(localStorage.getItem(K) || '{}')); } catch (e) {}
+const guardar = () => { try { localStorage.setItem(K, JSON.stringify(S)); } catch (e) {} };
+const pref = () => S.lang + ':' + (S.nivel && S.nivel !== 'b' ? S.nivel + ':' : '');
+const clave = () => pref() + S.idx;
+
+// ---------- worker que corre el código ----------
+const WSRC = `
+let py = null, cargando = null;
+const send = (t, d) => postMessage({t, d});
+function cargarPy(){
+  if (py) return Promise.resolve(py);
+  if (!cargando) cargando = (async () => {
+    try {
+      importScripts('https://cdn.jsdelivr.net/pyodide/v${PYV}/full/pyodide.js');
+      py = await loadPyodide({indexURL: 'https://cdn.jsdelivr.net/pyodide/v${PYV}/full/'});
+      return py;
+    } catch (x) { cargando = null; throw new Error('No pude cargar Python: ' + (x.message || x)); }
+  })();
+  return cargando;
+}
+const can = v => Array.isArray(v) ? v.map(can) : (v && typeof v === 'object') ? Object.keys(v).sort().reduce((o, k) => (o[k] = can(v[k]), o), {}) : v;
+const igual = (a, b) => (typeof a === 'number' && typeof b === 'number') ? Math.abs(a - b) < 1e-9 : JSON.stringify(can(a)) === JSON.stringify(can(b));
+const ver = v => v === undefined ? 'undefined' : JSON.stringify(v);
+const HARN = \`
+import json
+def _cmp(a, b):
+    if isinstance(b, bool) or isinstance(a, bool):
+        return type(a) == type(b) and a == b
+    if isinstance(a, (int, float)) and isinstance(b, (int, float)):
+        return abs(a - b) < 1e-9
+    return a == b
+_r = []
+if 'FN' not in globals() or not callable(globals()['FN']):
+    _r = None
+else:
+    for _a, _e in json.loads(_T):
+        try:
+            _g = FN(*_a)
+            _r.append([_cmp(_g, _e), repr(_g)])
+        except Exception as _x:
+            _r.append([False, type(_x).__name__ + ': ' + str(_x)])
+json.dumps(_r)
+\`;
+function limpiarError(m){
+  const l = String(m).split('\\n'); const i = l.findIndex(x => x.includes('<exec>'));
+  return (i >= 0 ? l.slice(i) : l.slice(-3)).join('\\n').replaceAll('File "<exec>", ', '').trim();
+}
+// Paso a paso: corre el código con sys.settrace y saca una "foto" de las variables en cada línea.
+const TRACER = \`
+import sys, json, io, contextlib
+_pasos = []
+_out = io.StringIO()
+_MAX = 800
+class _Corte(Exception):
+    pass
+def _val(v):
+    try:
+        r = repr(v)
+    except Exception:
+        r = '?'
+    return r if len(r) <= 80 else r[:77] + '...'
+def _pila(frame):
+    p = []
+    f = frame
+    while f is not None and f.f_code.co_filename == '<codigo>':
+        vs = [[k, _val(v)] for k, v in f.f_locals.items() if not k.startswith('__') and not callable(v) and type(v).__name__ != 'module']
+        p.append([f.f_code.co_name, vs])
+        f = f.f_back
+    p.reverse()
+    return p
+def _foto(frame, ev, extra):
+    _pasos.append({'l': frame.f_lineno, 'ev': ev, 'p': _pila(frame), 'o': len(_out.getvalue()), 'x': extra})
+    if len(_pasos) >= _MAX:
+        raise _Corte()
+def _tr(frame, ev, arg):
+    if frame.f_code.co_filename != '<codigo>':
+        return None
+    if ev == 'line':
+        _foto(frame, 'line', None)
+    elif ev == 'return' and frame.f_code.co_name != '<module>':
+        _foto(frame, 'return', _val(arg))
+    return _tr
+_res = {'error': None, 'cortado': False}
+try:
+    _c = compile(_CODE, '<codigo>', 'exec')
+except SyntaxError as _e:
+    _res['error'] = {'l': _e.lineno or 0, 'm': 'SyntaxError: ' + str(_e.msg)}
+else:
+    _ns = {'__name__': '__main__'}
+    with contextlib.redirect_stdout(_out):
+        sys.settrace(_tr)
+        try:
+            exec(_c, _ns)
+        except _Corte:
+            _res['cortado'] = True
+        except Exception as _e:
+            _tb = _e.__traceback__
+            _l = 0
+            while _tb is not None:
+                if _tb.tb_frame.f_code.co_filename == '<codigo>':
+                    _l = _tb.tb_lineno
+                _tb = _tb.tb_next
+            _res['error'] = {'l': _l, 'm': type(_e).__name__ + ': ' + str(_e)}
+        finally:
+            sys.settrace(None)
+_res['pasos'] = _pasos
+_res['salida'] = _out.getvalue()
+json.dumps(_res)
+\`;
+onmessage = async ev => {
+  const {lang, code, fn, tests} = ev.data;
+  if (ev.data.modo === 'pasos') {
+    try {
+      const p = await cargarPy(); send('listo');
+      const ns = p.globals.get('dict')(); ns.set('_CODE', code);
+      send('pasos', JSON.parse(p.runPython(TRACER, {globals: ns})));
+    } catch (x) { send('err', limpiarError(x.message || x)); }
+    send('fin'); return;
+  }
+  try {
+    if (lang === 'js') {
+      send('listo');
+      const log = (...a) => send('out', a.map(x => typeof x === 'string' ? x : ver(x)).join(' ') + '\\n');
+      const cons = {log, error: log, warn: log, info: log};
+      const f = new Function('console', code + (fn ? '\\n;return typeof ' + fn + ' === "function" ? ' + fn + ' : null;' : ''));
+      const g = f(cons);
+      if (fn) {
+        if (!g) send('nofn', fn);
+        else send('res', tests.map(([a, e]) => { try { const r = g(...JSON.parse(JSON.stringify(a))); return [igual(r, e), ver(r)]; } catch (x) { return [false, x.name + ': ' + x.message]; } }));
+      }
+    } else {
+      const p = await cargarPy();
+      send('listo');
+      p.setStdout({batched: s => send('out', s + '\\n')});
+      p.setStderr({batched: s => send('out', s + '\\n')});
+      const ns = p.globals.get('dict')();
+      try { await p.runPythonAsync(code, {globals: ns}); }
+      catch (x) { send('err', limpiarError(x.message)); send('fin'); return; }
+      if (fn) {
+        ns.set('_T', JSON.stringify(tests));
+        const r = JSON.parse(p.runPython(HARN.replaceAll('FN', fn), {globals: ns}));
+        if (r === null) send('nofn', fn); else send('res', r);
+      }
+    }
+  } catch (x) { send('err', lang === 'js' ? (x.name + ': ' + x.message) : limpiarError(x.message || x)); }
+  send('fin');
+};`;
+const URLW = URL.createObjectURL(new Blob([WSRC], {type: 'text/javascript'}));
+const W = {};
+const nuevoW = lang => { try { W[lang] && W[lang].terminate(); } catch (e) {} W[lang] = new Worker(URLW); };
+let corriendo = false, timer = null, pyCargado = false;
+
+// ---------- elementos ----------
+const $ = id => document.getElementById(id);
+const ed = $('ed'), out = $('out'), estado = $('estado');
+
+// ---------- barra de símbolos ----------
+const SYM = [['⇥', '    '], ['( )', '()', 1], ['[ ]', '[]', 1], ['{ }', '{}', 1], [':', ':'], ['=', ' = '], ['" "', '""', 1], ["'", "'"], ['.', '.'], [',', ', '], ['|'], ['+', ' + '], ['-', ' - '], ['*', ' * '], ['/', ' / '], ['%', ' % '], ['<', ' < '], ['>', ' > '], ['==', ' == '], ['!', '!'], ['_', '_'], ['#', '# '], ['|'], ['←', 'L'], ['→', 'R']];
+$('sym').innerHTML = SYM.map((s, i) => s[0] === '|' ? '<span class="sep"></span>' : `<button type="button" data-i="${i}" aria-label="Insertar ${s[0]}">${s[0]}</button>`).join('');
+$('sym').addEventListener('pointerdown', e => { if (e.target.closest('button')) e.preventDefault(); });
+$('sym').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const s = SYM[+b.dataset.i];
+  if (s[1] === 'L' || s[1] === 'R') { const p = Math.max(0, ed.selectionStart + (s[1] === 'L' ? -1 : 1)); ed.focus(); ed.setSelectionRange(p, p); return; }
+  let t = s[1];
+  if (S.lang === 'js' && s[0] === '#') t = '// ';
+  if (S.lang === 'py' && s[0] === '⇥') t = '    '; else if (s[0] === '⇥') t = '  ';
+  insertar(t, s[2] || 0);
+});
+
+// ---------- deshacer ----------
+let hist = [], tHist = null;
+const marcar = () => { const v = ed.value; if (hist.length && hist[hist.length - 1].v === v) return; hist.push({v, s: ed.selectionStart}); if (hist.length > 200) hist.shift(); };
+$('deshacer').addEventListener('click', () => {
+  if (hist.length < 2) return;
+  hist.pop(); const h = hist[hist.length - 1];
+  ed.value = h.v; ed.focus(); ed.setSelectionRange(h.s, h.s); S.codes[clave()] = ed.value; guardar();
+});
+function insertar(t, atras){
+  ed.focus();
+  ed.setRangeText(t, ed.selectionStart, ed.selectionEnd, 'end');
+  if (atras) { const p = ed.selectionStart - atras; ed.setSelectionRange(p, p); }
+  cambio(); marcar();
+}
+function cambio(){ S.codes[clave()] = ed.value; guardar(); }
+// El iPhone y el copiar/pegar meten espacios raros, tabs y comillas curvas: Python no los acepta.
+function limpiarCodigo(){
+  const v = ed.value, n = v.replace(/[  -​ 　]/g, ' ').replace(/\t/g, '    ').replace(/[“”„«»]/g, '"').replace(/[‘’‚]/g, "'").replace(/\r/g, '');
+  if (n === v) return;
+  const s = ed.selectionStart + (n.length - v.length); ed.value = n; ed.setSelectionRange(s, s);
+}
+ed.addEventListener('input', () => { limpiarCodigo(); cambio(); clearTimeout(tHist); tHist = setTimeout(marcar, 400); });
+ed.addEventListener('keydown', e => {
+  if (e.key === 'Tab') { e.preventDefault(); insertar(S.lang === 'py' ? '    ' : '  ', 0); }
+  else if (e.key === 'Enter') {
+    const v = ed.value, s = ed.selectionStart;
+    const linea = v.slice(v.lastIndexOf('\n', s - 1) + 1, s);
+    let ind = (linea.match(/^\s*/) || [''])[0];
+    const fin = linea.trimEnd();
+    if (fin.endsWith(':') || fin.endsWith('{') || fin.endsWith('[') || fin.endsWith('(')) ind += S.lang === 'py' ? '    ' : '  ';
+    e.preventDefault(); insertar('\n' + ind, 0);
+  }
+});
+
+// ---------- pintar ----------
+function pintarSel(){
+  const hechos = EJ.filter((_, i) => S.done[pref() + i]).length;
+  $('sel').innerHTML = EJ.map((ej, i) => `<option value="${i}">${S.done[pref() + i] ? '✔ ' : ''}${i + 1}. ${ej.t}</option>`).join('') + `<option value="${LIBRE}">Modo libre</option>`;
+  $('sel').value = String(S.idx);
+  $('progTxt').textContent = hechos + ' de ' + EJ.length + ' en ' + (S.lang === 'py' ? 'Python' : 'JavaScript');
+  $('progBar').style.width = (hechos / EJ.length * 100) + '%';
+}
+function pintarCasos(res){
+  const ej = EJ[S.idx];
+  if (!ej) { $('casos').innerHTML = ''; return; }
+  $('casos').innerHTML = ej.c.map(([a, e], i) => {
+    const r = res && res[i];
+    const cl = r ? (r[0] ? 'si' : 'no') : 'na';
+    const m = r ? (r[0] ? '✔' : '✘') : '·';
+    const det = r && !r[0] ? `<small>tu código dio: <code>${esc(r[1])}</code></small>` : '';
+    return `<li class="${cl}"><span class="m">${m}</span><span><code>${esc(llamada(ej, a, S.lang))}</code> → <code>${esc(show(e, S.lang))}</code>${det}</span></li>`;
+  }).join('');
+}
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+function pintar(){
+  EJ = NIV[S.nivel] || EJB;
+  if (S.nivel === 'e') S.idx = LIBRE; else if (S.idx !== LIBRE && !EJ[S.idx]) S.idx = 0;
+  document.body.classList.toggle('solo', S.nivel === 'e');
+  for (const b of document.querySelectorAll('#niv button')) b.setAttribute('aria-pressed', b.dataset.n === (S.nivel || 'b'));
+  $('uso').hidden = S.nivel !== 'b';
+  const ej = EJ[S.idx];
+  $('lpy').setAttribute('aria-pressed', S.lang === 'py'); $('ljs').setAttribute('aria-pressed', S.lang === 'js');
+  $('tit').textContent = ej ? (S.idx + 1) + '. ' + ej.t : (S.nivel === 'e' ? 'Editor libre' : 'Modo libre');
+  if (ej) $('enun').innerHTML = (LEC[ej.n] ? '<span class="nuevo"><b>Lección</b><br>' + esc(LEC[ej.n].t) + '<span class="ejl">Ejemplo (copialo en Modo libre y probalo):</span><pre class="ejc">' + esc(LEC[ej.n][S.lang]) + '</pre></span>' : '') + '<b>Escribí una función que…</b><br>Recibe → ' + esc(ej.r) + '<br>Devuelve con <code>return</code> → ' + esc(ej.d);
+  else $('enun').textContent = 'Sin pruebas: para probar ideas sueltas. Acá sí usá print (o console.log) para ver cosas en pantalla.';
+  $('firma').textContent = ej ? (S.lang === 'py' ? 'def ' + ej.n + '(' + ej.p.join(', ') + ')' : 'function ' + camel(ej.n) + '(' + ej.p.join(', ') + ')') : (S.lang === 'py' ? 'print(...)' : 'console.log(...)');
+  $('firma').parentElement.hidden = false;
+  $('pistaBox').hidden = !ej; $('pistaBox').open = false;
+  if (ej) $('pista').textContent = ej.h[S.lang];
+  $('solBox').hidden = !ej; $('solBox').open = false; $('como').hidden = !ej;
+  if (ej) {
+    const cuerpo = SOL[S.lang][ej.n].split('\n').map(l => (S.lang === 'py' ? '    ' : '  ') + l).join('\n');
+    $('sol').textContent = (S.lang === 'py' ? `def ${ej.n}(${ej.p.join(', ')}):\n${cuerpo}\n` : `function ${camel(ej.n)}(${ej.p.join(', ')}) {\n${cuerpo}\n}\n`) + muestra(ej, S.lang);
+  }
+  ed.value = S.codes[clave()] ?? inicio(ej, S.lang);
+  hist = []; marcar();
+  $('gana').innerHTML = ''; estado.textContent = '';
+  out.textContent = 'Todavía no corriste nada.'; $('prBox').hidden = true;
+  $('reset').textContent = 'Empezar de nuevo'; armado = false;
+  pintarSel(); pintarCasos(null);
+  $('pasos').hidden = !(WEB && S.lang === 'py'); cerrarPasos();
+  if (S.lang === 'py' && !pyCargado) precargar();
+}
+function ir(i){ S.idx = i; guardar(); pintar(); }
+
+// ---------- correr ----------
+function precargar(){
+  if (pyOcupado || pyCargado) return;
+  correrPy(true);
+}
+// ---------- Python con Skulpt (Python hecho en JavaScript: anda dentro de Claude) ----------
+const SKURL = 'https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js';
+let skProm = null, pyOcupado = false;
+function cargarSk(){
+  if (window.Sk && Sk.importMainWithBody) return Promise.resolve();
+  if (!skProm) skProm = new Promise((ok, mal) => {
+    estado.textContent = 'Cargando Python… (1 MB, solo la primera vez)';
+    const bajar = u => new Promise((si, no) => { const sc = document.createElement('script'); sc.src = u; sc.onload = si; sc.onerror = () => no(new Error('no se pudo bajar')); document.head.appendChild(sc); });
+    bajar(SKURL).then(() => bajar(SKURL.replace('skulpt.min.js', 'skulpt-stdlib.js'))).then(ok, e => { skProm = null; mal(e); });
+  });
+  return skProm;
+}
+const errPy = x => {
+  let m = String(x && x.toString ? x.toString() : x);
+  if (/TimeLimitError|Program exceeded/i.test(m)) return 'Se cortó: tardó más de 5 segundos. ¿Hay un bucle que nunca termina?';
+  return m.replace(/ on line (\d+)/, ' (línea $1)').replace("'<stdin>.py'", 'tu código');
+};
+const can = v => Array.isArray(v) ? v.map(can) : (v && typeof v === 'object') ? Object.keys(v).sort().reduce((o, k) => (o[k] = can(v[k]), o), {}) : v;
+const igual = (a, b) => (typeof a === 'number' && typeof b === 'number') ? Math.abs(a - b) < 1e-9 : JSON.stringify(can(a)) === JSON.stringify(can(b));
+const reprPy = v => show(v, 'py');
+async function correrPy(soloCargar){
+  if (pyOcupado) { if (!soloCargar) estado.textContent = 'Esperá: Python todavía está cargando.'; return; }
+  const ej = EJ[S.idx];
+  pyOcupado = true; if (!soloCargar) { $('probar').disabled = true; out.textContent = ''; $('gana').innerHTML = ''; }
+  try {
+    await cargarSk(); pyCargado = true;
+    if (soloCargar) { estado.textContent = 'Python listo.'; return; }
+    estado.textContent = 'Corriendo…';
+    let hubo = false;
+    Sk.configure({output: t => { hubo = true; agregar(t, false); }, read: f => { const b = Sk.builtinFiles && Sk.builtinFiles.files[f]; if (b === undefined) throw new Sk.builtin.ImportError('No existe el módulo: ' + f); return b; }, __future__: Sk.python3, execLimit: 5000});
+    let mod;
+    try { mod = await Sk.misceval.asyncToPromise(() => (limpiarCodigo(), Sk.importMainWithBody('<stdin>', false, ed.value, true))); }
+    catch (x) { agregar(errPy(x), true); estado.textContent = 'Hay un error: leelo abajo, dice la línea.'; pintarCasos(null); return; }
+    if (ej) {
+      let fn = null;
+      try { fn = mod.tp$getattr(new Sk.builtin.str(ej.n)); } catch (e) {}
+      if (!fn || !Sk.builtin.checkCallable(fn)) { agregar('No encontré la función ' + ej.n + '. Fijate que el nombre esté bien escrito.', true); estado.textContent = 'Falta la función.'; return; }
+      const res = ej.c.map(([a, e]) => {
+        try {
+          const r = Sk.misceval.callsimArray(fn, a.map(v => Sk.ffi.remapToPy(v)));
+          const esBool = r instanceof Sk.builtin.bool;
+          const j = r === Sk.builtin.none.none$ ? null : Sk.ffi.remapToJs(r);
+          const ok = (typeof e === 'boolean') ? (esBool && j === e) : (!esBool && igual(j, e));
+          return [ok, esBool ? (j ? 'True' : 'False') : reprPy(j)];
+        } catch (x) { return [false, errPy(x)]; }
+      });
+      devuelto(ej, res);
+      pintarCasos(res);
+      const ok = res.filter(x => x[0]).length;
+      estado.textContent = ok + ' de ' + res.length + ' pruebas pasaron.';
+      if (ok === res.length) ganar();
+    } else estado.textContent = 'Listo.';
+    if (!hubo && !out.textContent) out.textContent = '(tu programa no imprimió nada)';
+  } catch (x) {
+    estado.textContent = 'No pude cargar Python (' + (x.message || x) + '). Probá en JavaScript.';
+  } finally { pyOcupado = false; $('probar').disabled = false; }
+}
+function correr(soloCargar){
+  const lang = S.lang, ej = EJ[S.idx];
+  if (lang === 'py' && !WEB) return correrPy(soloCargar);
+  if (corriendo) return;
+  if (!W[lang]) nuevoW(lang);
+  corriendo = true; $('probar').disabled = true;
+  if (!soloCargar) { out.textContent = ''; $('gana').innerHTML = ''; estado.textContent = lang === 'py' && !pyCargado ? 'Cargando Python…' : 'Corriendo…'; }
+  const w = W[lang]; let hubo = false;
+  const terminar = () => { corriendo = false; $('probar').disabled = false; clearTimeout(timer); w.onmessage = null; };
+  w.onmessage = ev => {
+    const {t, d} = ev.data;
+    if (t === 'listo') {
+      if (lang === 'py') pyCargado = true;
+      if (soloCargar) return;
+      clearTimeout(timer);
+      timer = setTimeout(() => { terminar(); nuevoW(lang); if (lang === 'py') { pyCargado = false; } estado.textContent = ''; agregar('Se cortó: tardó más de 5 segundos. ¿Hay un bucle que nunca termina?', true); }, 5000);
+    } else if (t === 'out') { hubo = true; agregar(d, false); }
+    else if (t === 'err') { hubo = true; agregar(d, true); estado.textContent = 'Hay un error: leelo abajo, dice la línea.'; pintarCasos(null); }
+    else if (t === 'nofn') { agregar('No encontré la función ' + d + '. Fijate que el nombre esté bien escrito.', true); estado.textContent = 'Falta la función.'; }
+    else if (t === 'res') {
+      devuelto(ej, d);
+      pintarCasos(d);
+      const ok = d.filter(r => r[0]).length;
+      estado.textContent = ok + ' de ' + d.length + ' pruebas pasaron.';
+      if (ok === d.length) ganar();
+    } else if (t === 'fin') {
+      terminar();
+      if (soloCargar) { estado.textContent = pyCargado ? 'Python listo.' : 'No pude cargar Python. Revisá la conexión y tocá Probar.'; return; }
+      if (!hubo && !out.textContent) out.textContent = '(tu programa no imprimió nada)';
+      if (!ej && estado.textContent === 'Corriendo…') estado.textContent = 'Listo.';
+    }
+  };
+  w.postMessage({lang, code: soloCargar ? 'pass' : ed.value, fn: !soloCargar && ej ? fname(ej, lang) : '', tests: ej ? ej.c : []});
+}
+function devuelto(ej, res){
+  $('prBox').hidden = false;
+  $('pr').innerHTML = ej.c.map(([a, e], i) => `<li class="${res[i][0] ? 'si' : 'no'}"><span class="m">${res[i][0] ? '✔' : '✘'}</span><span><code>${esc(llamada(ej, a, S.lang))}</code> devolvió <code>${esc(res[i][1])}</code>${res[i][0] ? '' : '<small>tenía que dar <code>' + esc(show(e, S.lang)) + '</code>' + (/^(None|undefined)$/.test(res[i][1]) ? '. ' + res[i][1] + ' quiere decir que tu función no devolvió nada: ¿falta el return?' : '') + (explicar(res[i][1]) ? '<br><b>Qué significa:</b> ' + esc(explicar(res[i][1])) : '') + '</small>'}</span></li>`).join('');
+}
+function explicar(m){
+  const t = String(m), nom = (t.match(/name '([^']+)'/) || t.match(/(\w+) is not defined/) || [])[1];
+  if (/NameError|is not defined/.test(t)) return 'Usaste un nombre que no existe' + (nom ? ': ' + nom : '') + '. Si era un texto, faltan las comillas. Si no, revisá que esté bien escrito (mayúsculas incluidas).';
+  if (/Indent|indent/.test(t)) return 'Problema de sangría: lo que va adentro de def, if, for o while tiene que estar corrido a la derecha (usá el botón ⇥).';
+  if (/SyntaxError|Unexpected|unexpected|missing/.test(t)) return 'Hay algo mal escrito: revisá que cada paréntesis, comilla y llave se cierre, y en Python los dos puntos : al final de def, if, for y while.';
+  if (/concatenate|can only|unsupported operand|must be str/.test(t)) return 'Estás mezclando texto y número. Para pegarlos, pasá el número a texto con str(n) (en JavaScript, String(n)).';
+  if (/ZeroDivision|division by zero/.test(t)) return 'Dividiste por cero. Revisá ese caso antes de dividir.';
+  if (/IndexError|out of range/.test(t)) return 'Pediste una posición que la lista no tiene. Las posiciones empiezan en 0.';
+  if (/se cortó|TimeLimit|Program exceeded/i.test(t)) return 'El programa no terminaba. Revisá que el while o el for tengan un final.';
+  if (/TypeError/.test(t)) return 'Estás usando un dato de un tipo que no corresponde, por ejemplo un texto donde va un número.';
+  return '';
+}
+function agregar(txt, err){
+  if (out.textContent === 'Todavía no corriste nada.') out.textContent = '';
+  const s = document.createElement('span'); if (err) s.className = 'err';
+  s.textContent = txt.endsWith('\n') ? txt : txt + '\n'; out.appendChild(s);
+  if (err && ed.marcarError) { const m = txt.match(/(?:l[ií]nea|line) (\d+)/i) || txt.match(/<anonymous>:(\d+)/); if (m) ed.marcarError(+m[1], txt.split('\n')[0]); }
+  const ex = err ? explicar(txt) : '';
+  if (ex) { const q = document.createElement('span'); q.className = 'expl'; q.textContent = 'Qué significa: ' + ex + '\n'; out.appendChild(q); }
+}
+function ganar(){
+  S.done[clave()] = true; guardar(); pintarSel();
+  const sig = S.idx + 1 < EJ.length;
+  $('gana').innerHTML = `<div class="gana"><span>Todas las pruebas pasaron.</span>${sig ? '<button class="btn okb" id="irSig">Siguiente ejercicio ›</button>' : '<span>Terminaste los ' + EJ.length + '. Probá en el otro lenguaje.</span>'}</div>`;
+  if (sig) $('irSig').addEventListener('click', () => ir(S.idx + 1));
+}
+
+// ---------- botones ----------
+$('probar').addEventListener('click', () => correr(false));
+
+// ---------- paso a paso (solo versión web, Python) ----------
+let PP = null, ppI = 0;
+function cerrarPasos(){ PP = null; $('pp').hidden = true; if (ed.marcarPaso) ed.marcarPaso(null); }
+function pasoAPaso(){
+  if (corriendo) return;
+  limpiarCodigo();
+  if (!W.py) nuevoW('py');
+  const w = W.py; corriendo = true; $('probar').disabled = true; $('pasos').disabled = true;
+  estado.textContent = pyCargado ? 'Siguiendo tu programa…' : 'Cargando Python… (solo la primera vez)';
+  const terminar = () => { corriendo = false; $('probar').disabled = false; $('pasos').disabled = false; clearTimeout(timer); w.onmessage = null; };
+  w.onmessage = ev => {
+    const {t, d} = ev.data;
+    if (t === 'listo') { pyCargado = true; clearTimeout(timer); timer = setTimeout(() => { terminar(); nuevoW('py'); pyCargado = false; estado.textContent = 'Se cortó: tardó más de 8 segundos.'; }, 8000); }
+    else if (t === 'err') { out.textContent = ''; agregar(d, true); estado.textContent = 'Hay un error: leelo abajo.'; }
+    else if (t === 'pasos') {
+      PP = d;
+      if (d.error && !d.pasos.length) { out.textContent = ''; agregar(d.error.m + (d.error.l ? ' (línea ' + d.error.l + ')' : ''), true); estado.textContent = 'Hay un error antes de arrancar: corregilo y volvé a tocar Paso a paso.'; PP = null; return; }
+      if (!d.pasos.length) { estado.textContent = 'No hay nada para seguir: el programa no tiene líneas que correr.'; PP = null; return; }
+      $('ppR').max = d.pasos.length - 1; $('pp').hidden = false;
+      estado.textContent = d.cortado ? 'Seguí los primeros ' + d.pasos.length + ' pasos (después corté: ¿hay un bucle que no termina?).' : 'Usá ▶ para avanzar línea por línea.';
+      verPaso(0); $('pp').scrollIntoView({block: 'nearest'});
+    } else if (t === 'fin') terminar();
+  };
+  w.postMessage({lang: 'py', modo: 'pasos', code: ed.value});
+}
+function verPaso(i){
+  if (!PP) return;
+  const n = PP.pasos.length; ppI = Math.max(0, Math.min(n - 1, i));
+  const p = PP.pasos[ppI], ant = PP.pasos[ppI - 1], ultimo = ppI === n - 1;
+  $('ppR').value = ppI;
+  $('ppTit').textContent = 'Paso ' + (ppI + 1) + ' de ' + n + ' · línea ' + p.l;
+  const txt = ed.value.split('\n')[p.l - 1] || '';
+  $('ppLinea').textContent = (p.ev === 'return' ? 'Termina la función y vuelve' : 'Va a correr la línea ' + p.l) + ':\n' + txt.trim();
+  // variables por "marco": el programa principal y cada función que se está ejecutando
+  const antes = {}; if (ant) ant.p.forEach((m, k) => m[1].forEach(([a, v]) => { antes[k + ':' + a] = v; }));
+  let h = p.p.map((m, k) => {
+    const filas = m[1].map(([a, v]) => `<tr class="${ant && antes[k + ':' + a] !== v ? 'nuevo' : ''}"><td>${esc(a)}</td><td>${esc(v)}</td></tr>`).join('');
+    return `<div class="pp-marco"><b>${m[0] === '<module>' ? 'Programa principal' : 'Dentro de ' + esc(m[0]) + '()'}</b>${filas ? '<table>' + filas + '</table>' : '<div class="pp-vacio">Todavía no hay variables.</div>'}</div>`;
+  }).join('');
+  if (p.ev === 'return') h = `<p class="pp-dev">devuelve → ${esc(p.x)}</p>` + h;
+  if (ultimo && PP.error) h = `<p class="pp-dev" style="color:var(--bad)">Acá falla: ${esc(PP.error.m)}${PP.error.l ? ' (línea ' + PP.error.l + ')' : ''}</p>` + h;
+  $('ppVars').innerHTML = h;
+  const o = ultimo ? PP.salida : PP.salida.slice(0, p.o);
+  $('ppOut').textContent = o || '(todavía no imprimió nada)';
+  if (ed.marcarPaso) ed.marcarPaso(p.l);
+  $('ppAnt').disabled = $('ppIni').disabled = ppI === 0; $('ppSig').disabled = $('ppFin').disabled = ultimo;
+}
+$('pasos').addEventListener('click', pasoAPaso);
+$('ppX').addEventListener('click', () => { cerrarPasos(); estado.textContent = ''; });
+$('ppIni').addEventListener('click', () => verPaso(0));
+$('ppAnt').addEventListener('click', () => verPaso(ppI - 1));
+$('ppSig').addEventListener('click', () => verPaso(ppI + 1));
+$('ppFin').addEventListener('click', () => verPaso(Infinity));
+$('ppR').addEventListener('input', e => verPaso(+e.target.value));
+$('pp').addEventListener('keydown', e => { if (e.target.id === 'ppR') return; if (e.key === 'ArrowRight') { verPaso(ppI + 1); e.preventDefault(); } else if (e.key === 'ArrowLeft') { verPaso(ppI - 1); e.preventDefault(); } });
+// si cambiás el código, el paso a paso viejo ya no vale
+ed.addEventListener('input', () => { if (PP) { cerrarPasos(); estado.textContent = 'Cambiaste el código: tocá Paso a paso de nuevo.'; } });
+$('niv').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.nivel = b.dataset.n; S.idx = S.nivel === 'e' ? LIBRE : 0; guardar(); pintar(); });
+$('lpy').addEventListener('click', () => { S.lang = 'py'; guardar(); pintar(); });
+$('ljs').addEventListener('click', () => { S.lang = 'js'; guardar(); pintar(); });
+$('sel').addEventListener('change', e => ir(+e.target.value));
+$('ant').addEventListener('click', () => ir(S.idx <= 0 ? (S.idx === 0 ? LIBRE : EJ.length - 1) : S.idx - 1));
+$('sig').addEventListener('click', () => ir(S.idx === LIBRE ? 0 : (S.idx + 1 < EJ.length ? S.idx + 1 : LIBRE)));
+$('copiar').addEventListener('click', async () => { try { await navigator.clipboard.writeText(ed.value); estado.textContent = 'Código copiado.'; } catch (e) { ed.select(); estado.textContent = 'Seleccioné el código: copialo a mano.'; } });
+let armado = false;
+$('reset').addEventListener('click', () => {
+  if (!armado) { armado = true; $('reset').textContent = '¿Seguro? Tocá de nuevo'; setTimeout(() => { armado = false; $('reset').textContent = 'Empezar de nuevo'; }, 3000); return; }
+  delete S.codes[clave()]; guardar(); pintar();
+});
+
+$('ch').innerHTML = '<thead><tr><th></th><th>C</th><th>Python</th><th>JavaScript</th></tr></thead><tbody>' + CHEAT.map(r => '<tr><td>' + esc(r[0]) + '</td><td data-l="C">' + esc(r[1]) + '</td><td data-l="Python">' + esc(r[2]) + '</td><td data-l="JS">' + esc(r[3]) + '</td></tr>').join('') + '</tbody>';
+$('usarSol').addEventListener('click', () => { ed.value = $('sol').textContent; cambio(); marcar(); ed.scrollIntoView({block: 'center'}); correr(false); });
+$('copSol').addEventListener('click', async () => { try { await navigator.clipboard.writeText($('sol').textContent); $('copSol').textContent = 'Copiada'; } catch (e) { $('copSol').textContent = 'No pude copiar'; } setTimeout(() => { $('copSol').textContent = 'Copiar'; }, 2000); });
+try { if (!localStorage.getItem('taller-uso-visto')) { $('uso').open = true; localStorage.setItem('taller-uso-visto', '1'); } } catch (e) {}
+if (S.idx !== LIBRE && !EJ[S.idx]) S.idx = 0;
+pintar();
+
+// ---------- Monaco (el editor de VS Code), solo en PC: en el celu queda el editor simple ----------
+const MON = 'https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.2/min/';
+if (matchMedia('(pointer: fine)').matches && !matchMedia('(any-pointer: coarse)').matches) {
+  window.MonacoEnvironment = {getWorkerUrl: () => URL.createObjectURL(new Blob([`self.MonacoEnvironment={baseUrl:'${MON}'};importScripts('${MON}vs/base/worker/workerMain.js');`], {type: 'text/javascript'}))};
+  const sc = document.createElement('script'); sc.src = MON + 'vs/loader.min.js';
+  sc.onload = () => {
+    require.config({paths: {vs: MON + 'vs'}});
+    require(['vs/editor/editor.main'], () => { try { usarMonaco(); } catch (e) { console.warn('Monaco no arrancó', e); } });
+  };
+  document.head.appendChild(sc);
+} else cargarCM();
+
+// ---------- CodeMirror en el celu: colores, números de línea, autocompletar y llaves de colores ----------
+function cargarCM(){
+  const B = 'https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/';
+  const css = u => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = B + u; document.head.appendChild(l); };
+  const js = u => new Promise((ok, mal) => { const s = document.createElement('script'); s.src = B + u; s.onload = ok; s.onerror = mal; document.head.appendChild(s); });
+  css('codemirror.min.css'); css('addon/hint/show-hint.min.css');
+  js('codemirror.min.js').then(() => Promise.all(['mode/python/python.min.js', 'mode/javascript/javascript.min.js', 'addon/hint/show-hint.min.js', 'addon/edit/matchbrackets.min.js', 'addon/edit/closebrackets.min.js'].map(js)))
+    .then(() => { try { usarCM(); } catch (e) { console.warn('CodeMirror no arrancó', e); } }, () => {});
+}
+const PALABRAS = {
+  py: 'def return if elif else for while in not and or True False None print len range str int float list append lower upper replace split join sum max min abs round sorted break continue import from as class pass lambda input enumerate items keys values',
+  js: 'function return if else for while of in const let true false null undefined console log length push pop toLowerCase toUpperCase replaceAll split join includes reverse Math max min abs round String Number Array break continue new class'
+};
+function usarCM(){
+  const modo = () => S.lang === 'py' ? 'python' : 'javascript', sang = () => S.lang === 'py' ? 4 : 2;
+  const div = document.createElement('div'); div.id = 'cmw';
+  ed.after(div); ed.closest('.mesa').classList.add('cm');
+  const cm = CodeMirror(div, {value: ed.value, mode: modo(), lineNumbers: true, indentUnit: sang(), tabSize: sang(), indentWithTabs: false, matchBrackets: true, autoCloseBrackets: true, lineWrapping: false, inputStyle: 'contenteditable', spellcheck: false, autocorrect: false, autocapitalize: false, viewportMargin: Infinity,
+    extraKeys: {Tab: c => c.replaceSelection(' '.repeat(sang())), 'Ctrl-Enter': () => $('probar').click()}});
+  let poniendo = false, errLinea = null;
+  const off = p => cm.indexFromPos(p), pos = o => cm.posFromIndex(o);
+  const sacarError = () => { if (errLinea !== null) { cm.removeLineClass(errLinea, 'background', 'cm-linea-error'); errLinea = null; } };
+  Object.defineProperties(ed, {
+    value: {get: () => cm.getValue(), set: v => {
+      cm.setOption('mode', modo()); cm.setOption('indentUnit', sang()); cm.setOption('tabSize', sang());
+      if (v === cm.getValue()) return;
+      poniendo = true; cm.setValue(v); cm.clearHistory(); poniendo = false; sacarError(); colorear();
+    }},
+    selectionStart: {get: () => off(cm.getCursor('from'))},
+    selectionEnd: {get: () => off(cm.getCursor('to'))}
+  });
+  ed.setSelectionRange = (a, b) => cm.setSelection(pos(a), pos(b));
+  ed.setRangeText = (t, a, b) => cm.replaceRange(t, pos(a), pos(b));
+  ed.focus = () => cm.focus();
+  ed.select = () => { cm.execCommand('selectAll'); cm.focus(); };
+  ed.scrollIntoView = o => div.scrollIntoView(o);
+  ed.marcarError = linea => { sacarError(); if (linea < 1 || linea > cm.lineCount()) return; errLinea = cm.addLineClass(linea - 1, 'background', 'cm-linea-error'); cm.scrollIntoView({line: linea - 1, ch: 0}, 60); };
+  let pasoL = null;
+  ed.marcarPaso = l => { if (pasoL !== null) cm.removeLineClass(pasoL, 'background', 'cm-paso'); pasoL = null; if (l && l <= cm.lineCount()) { pasoL = cm.addLineClass(l - 1, 'background', 'cm-paso'); cm.scrollIntoView({line: l - 1, ch: 0}, 60); } };
+  // llaves de colores: cada nivel de ( [ { con su color, saltando textos y comentarios
+  let marcas = [], tCol = null;
+  function colorear(){
+    marcas.forEach(m => m.clear()); marcas = [];
+    let d = 0;
+    cm.eachLine(lh => {
+      const n = cm.getLineNumber(lh), t = lh.text;
+      for (let i = 0; i < t.length; i++) {
+        const c = t[i], abre = '([{'.includes(c), cierra = ')]}'.includes(c);
+        if (!abre && !cierra) continue;
+        const tipo = cm.getTokenTypeAt({line: n, ch: i + 1}) || '';
+        if (/string|comment/.test(tipo)) continue;
+        if (cierra) d = Math.max(0, d - 1);
+        marcas.push(cm.markText({line: n, ch: i}, {line: n, ch: i + 1}, {className: 'cm-ll' + (d % 3)}));
+        if (abre) d++;
+      }
+    });
+  }
+  // autocompletar: palabras del lenguaje + las que ya escribiste
+  function sugerir(c){
+    const cur = c.getCursor(), linea = c.getLine(cur.line);
+    let ini = cur.ch; while (ini && /\w/.test(linea[ini - 1])) ini--;
+    const pref = linea.slice(ini, cur.ch); if (pref.length < 2) return null;
+    const propias = c.getValue().match(/[A-Za-z_]\w{2,}/g) || [];
+    const lista = [...new Set([...PALABRAS[S.lang].split(' '), ...propias])].filter(w => w.startsWith(pref) && w !== pref).sort().slice(0, 8);
+    return lista.length ? {list: lista, from: CodeMirror.Pos(cur.line, ini), to: cur} : null;
+  }
+  cm.on('inputRead', (c, ch) => { if (/\w/.test(ch.text.join(''))) c.showHint({hint: sugerir, completeSingle: false}); });
+  cm.on('changes', () => {
+    clearTimeout(tCol); tCol = setTimeout(colorear, 150);
+    if (poniendo) return; sacarError(); setTimeout(() => ed.dispatchEvent(new Event('input')), 0);
+  });
+  document.addEventListener('click', () => setTimeout(() => { if (cm.getOption('mode') !== modo()) { cm.setOption('mode', modo()); cm.setOption('indentUnit', sang()); colorear(); } }, 0));
+  colorear(); cm.refresh();
+}
+function usarMonaco(){
+  const idioma = () => S.lang === 'py' ? 'python' : 'javascript';
+  const div = document.createElement('div'); div.id = 'mon';
+  ed.after(div); ed.closest('.mesa').classList.add('monaco');
+  const model = monaco.editor.createModel(ed.value, idioma());
+  const m = monaco.editor.create(div, {model, theme: 'vs-dark', automaticLayout: true, fontSize: 15, fontFamily: '"JetBrains Mono", ui-monospace, monospace', minimap: {enabled: false}, tabSize: 4, insertSpaces: true, scrollBeyondLastLine: false, padding: {top: 12}, renderWhitespace: 'boundary', bracketPairColorization: {enabled: true}, wordWrap: 'off', fixedOverflowWidgets: true});
+  monaco.languages.typescript.javascriptDefaults.setCompilerOptions({target: monaco.languages.typescript.ScriptTarget.ES2020, allowNonTsExtensions: true, lib: ['es2020']});
+  let poniendo = false;
+  const off = p => model.getOffsetAt(p), pos = o => model.getPositionAt(o);
+  // El resto de la página sigue usando "ed" como si fuera el textarea: lo redirigimos a Monaco.
+  Object.defineProperties(ed, {
+    value: {get: () => model.getValue(), set: v => {
+      if (v === model.getValue()) return;
+      poniendo = true; model.setValue(v); poniendo = false;
+      monaco.editor.setModelLanguage(model, idioma()); m.updateOptions({tabSize: S.lang === 'py' ? 4 : 2});
+      monaco.editor.setModelMarkers(model, 'taller', []);
+    }},
+    selectionStart: {get: () => off(m.getSelection().getStartPosition())},
+    selectionEnd: {get: () => off(m.getSelection().getEndPosition())}
+  });
+  ed.setSelectionRange = (a, b) => { const p = pos(a), q = pos(b); m.setSelection(new monaco.Selection(p.lineNumber, p.column, q.lineNumber, q.column)); };
+  ed.setRangeText = (t, a, b) => { const p = pos(a), q = pos(b); m.executeEdits('taller', [{range: new monaco.Range(p.lineNumber, p.column, q.lineNumber, q.column), text: t, forceMoveMarkers: true}]); };
+  ed.focus = () => m.focus();
+  ed.select = () => { m.setSelection(model.getFullModelRange()); m.focus(); };
+  ed.scrollIntoView = o => div.scrollIntoView(o);
+  ed.marcarError = (linea, msj) => {
+    if (linea < 1 || linea > model.getLineCount()) return;
+    monaco.editor.setModelMarkers(model, 'taller', [{startLineNumber: linea, endLineNumber: linea, startColumn: model.getLineFirstNonWhitespaceColumn(linea) || 1, endColumn: model.getLineMaxColumn(linea), message: msj, severity: monaco.MarkerSeverity.Error}]);
+    m.revealLineInCenterIfOutsideViewport(linea);
+  };
+  model.onDidChangeContent(() => { if (poniendo) return; monaco.editor.setModelMarkers(model, 'taller', []); setTimeout(() => ed.dispatchEvent(new Event('input')), 0); });
+  // Ctrl+Enter = Probar, como "compilar y ejecutar"
+  let paso = [];
+  ed.marcarPaso = l => { paso = m.deltaDecorations(paso, l ? [{range: new monaco.Range(l, 1, l, 1), options: {isWholeLine: true, className: 'monaco-paso'}}] : []); if (l) m.revealLineInCenterIfOutsideViewport(l); };
+  m.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => $('probar').click());
+  // al cambiar de lenguaje o de ejercicio, pintar() pone ed.value: ajusta el idioma ahí. Por si el texto es igual, también acá:
+  document.addEventListener('click', () => setTimeout(() => { if (model.getLanguageId() !== idioma()) monaco.editor.setModelLanguage(model, idioma()); }, 0));
+  $('sym').hidden = true;
+  estado.textContent = 'Editor de VS Code listo. Ctrl+Enter para probar.';
+}
+}
+</script>
+<p style="text-align:center;margin:24px 0 32px;font-size:14px">Hecho por <a href="https://victorbenitez012.github.io/">Victor Benitez</a></p>
+<span id="visitas"></span><script>if (location.hostname.endsWith("github.io")) document.getElementById("visitas").innerHTML = '<img src="https://hits.sh/victorbenitez012.github.io/taller.svg?label=visitas&view=total" alt="" width="1" height="1">';</script>
+</body>
+</html>
