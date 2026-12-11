@@ -1,0 +1,98 @@
+// Service worker de Taller de código: guarda la página, el editor del celu y Python
+// para que la app se pueda instalar y ande sin señal.
+// armar-web.py completa VERSION, PYV, CM y FUENTES al copiarlo a web/.
+const VERSION = 'c58049fc8f';
+const PYV = '0.26.4';
+const CM = 'https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/';
+const FUENTES = 'https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&family=JetBrains+Mono:wght@400;600&display=swap';
+
+const PROPIO = 'taller-propio-' + VERSION;   // la página y sus archivos: se renueva en cada versión
+const EXTERNO = 'taller-externo';            // editor, Python y letras: no cambian, se guardan una sola vez
+
+const ARCHIVOS = ['./', 'index.html', 'manifest.webmanifest', 'py-worker.js',
+  'icono-192.png', 'icono-512.png', 'icono-maskable-512.png', 'apple-touch-icon.png'];
+const PY = 'https://cdn.jsdelivr.net/pyodide/v' + PYV + '/full/';
+const EXTERNOS = [
+  ...['codemirror.min.css', 'addon/hint/show-hint.min.css', 'codemirror.min.js', 'mode/python/python.min.js',
+      'mode/javascript/javascript.min.js', 'addon/hint/show-hint.min.js', 'addon/edit/matchbrackets.min.js',
+      'addon/edit/closebrackets.min.js'].map(u => CM + u),
+  ...['pyodide.js', 'pyodide.asm.js', 'pyodide.asm.wasm', 'python_stdlib.zip', 'pyodide-lock.json'].map(u => PY + u),
+  FUENTES
+];
+// De estos sitios se guarda todo lo que se use (Monaco en la PC, los archivos de las letras, etc.)
+const SITIOS = ['cdn.jsdelivr.net', 'cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
+
+// Los CDN mandan permisos CORS: pidiéndolo así la respuesta se puede leer y no ocupa de más en el celu.
+const bajar = url => fetch(url, {mode: 'cors', credentials: 'omit'});
+
+async function guardarSiFalta(cache, url){
+  try {
+    if (await cache.match(url)) return;
+    const r = await bajar(url);
+    if (r.ok) await cache.put(url, r);
+  } catch (e) { /* sin señal o el CDN falló: se guarda la primera vez que se use */ }
+}
+
+self.addEventListener('install', ev => {
+  ev.waitUntil((async () => {
+    const propio = await caches.open(PROPIO);
+    await propio.addAll(ARCHIVOS);
+    const externo = await caches.open(EXTERNO);
+    // Python pesa unos 10 MB: se baja una sola vez, de a un archivo, y si alguno falla no frena la instalación
+    await Promise.all(EXTERNOS.map(u => guardarSiFalta(externo, u)));
+    await self.skipWaiting();
+  })());
+});
+
+self.addEventListener('activate', ev => {
+  ev.waitUntil((async () => {
+    for (const k of await caches.keys()) if (k.startsWith('taller-propio-') && k !== PROPIO) await caches.delete(k);
+    // Si cambió la versión de Python, se borra la vieja para no ocupar lugar
+    const externo = await caches.open(EXTERNO);
+    for (const r of await externo.keys())
+      if (r.url.includes('/pyodide/') && !r.url.startsWith(PY)) await externo.delete(r);
+    await self.clients.claim();
+  })());
+});
+
+// La página y sus archivos: primero la red (así llegan los cambios), y si no hay señal o tarda, lo guardado.
+async function redPrimero(req){
+  const cache = await caches.open(PROPIO);
+  const guardado = () => cache.match(req, {ignoreSearch: true})
+    .then(r => r || (req.mode === 'navigate' ? cache.match('./') : undefined));
+  const red = fetch(req).then(r => {
+    if (r.ok && new URL(req.url).origin === location.origin) cache.put(req, r.clone()).catch(() => {});
+    return r;
+  });
+  red.catch(() => {});  // si falla después de mostrar lo guardado, no pasa nada
+  const espera = new Promise(ok => setTimeout(ok, 4000));
+  try {
+    const r = await Promise.race([red, espera.then(guardado)]);
+    if (r) return r;
+    return await red;
+  } catch (e) {
+    const r = await guardado();
+    if (r) return r;
+    throw e;
+  }
+}
+
+// Editor, Python y letras: tienen la versión en la dirección, así que lo guardado nunca queda viejo.
+async function guardadoPrimero(req){
+  const cache = await caches.open(EXTERNO);
+  const r = await cache.match(req.url, {ignoreVary: true});
+  if (r) return r;
+  let nueva;
+  try { nueva = await bajar(req.url); } catch (e) { return fetch(req); }
+  if (nueva.ok) cache.put(req.url, nueva.clone()).catch(() => {});
+  return nueva;
+}
+
+self.addEventListener('fetch', ev => {
+  const req = ev.request;
+  if (req.method !== 'GET') return;
+  const u = new URL(req.url);
+  if (u.origin === location.origin) ev.respondWith(redPrimero(req));
+  else if (SITIOS.includes(u.hostname)) ev.respondWith(guardadoPrimero(req));
+  // lo demás (el contador de visitas) va directo a la red, como siempre
+});

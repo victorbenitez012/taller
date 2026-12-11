@@ -3,6 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0e1116">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icono-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Taller">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <title>Taller de código</title>
 <meta name="claude:search" content="Editor de código para practicar programación desde el celular, con Python y JavaScript que corren en el navegador, soluciones explicadas y una tabla de equivalencias desde C. Tiene una barra de símbolos para escribir llaves y paréntesis sin pelear con el teclado, y ejercicios que se corrigen solos con pruebas automáticas que marcan ✔ o ✘. Parecido a un IDE de bolsillo o un juez de ejercicios tipo kata.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -395,7 +403,13 @@ onmessage = async ev => {
 };`;
 const URLW = URL.createObjectURL(new Blob([WSRC], {type: 'text/javascript'}));
 const W = {};
-const nuevoW = lang => { try { W[lang] && W[lang].terminate(); } catch (e) {} W[lang] = new Worker(URLW); };
+// En la web, si el service worker ya está activo, el worker arranca desde py-worker.js (un archivo de verdad),
+// así el service worker le pasa Python desde lo guardado y anda sin señal. Si no, queda como siempre.
+const crearW = () => {
+  if (!(WEB && navigator.serviceWorker && navigator.serviceWorker.controller)) return new Worker(URLW);
+  const w = new Worker('py-worker.js'); w.postMessage(WSRC); return w;
+};
+const nuevoW = lang => { try { W[lang] && W[lang].terminate(); } catch (e) {} W[lang] = crearW(); };
 let corriendo = false, timer = null, pyCargado = false;
 
 // ---------- elementos ----------
@@ -838,5 +852,6 @@ function usarMonaco(){
 </script>
 <p style="text-align:center;margin:24px 0 32px;font-size:14px">Hecho por <a href="https://victorbenitez012.github.io/">Victor Benitez</a></p>
 <span id="visitas"></span><script>if (location.hostname.endsWith("github.io")) document.getElementById("visitas").innerHTML = '<img src="https://hits.sh/victorbenitez012.github.io/taller.svg?label=visitas&view=total" alt="" width="1" height="1">';</script>
+<script>if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(e => console.warn("Sin modo offline:", e)));</script>
 </body>
 </html>
