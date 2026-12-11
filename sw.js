@@ -1,12 +1,15 @@
 // Service worker de Taller de código: guarda la página, el editor del celu y Python
 // para que la app se pueda instalar y ande sin señal.
 // armar-web.py completa VERSION, PYV, CM y FUENTES al copiarlo a web/.
-const VERSION = 'c58049fc8f';
+const VERSION = 'e381dc5248';
 const PYV = '0.26.4';
 const CM = 'https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/';
 const FUENTES = 'https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&family=JetBrains+Mono:wght@400;600&display=swap';
 
-const PROPIO = 'taller-propio-' + VERSION;   // la página y sus archivos: se renueva en cada versión
+// La página y sus archivos: se renuevan en cada versión. El nombre lleva la dirección de la app, así la
+// vista previa (/preview/) y la página principal no se borran lo guardado una a la otra.
+const DE_ESTA = 'taller-propio-' + self.registration.scope + '-';
+const PROPIO = DE_ESTA + VERSION;
 const EXTERNO = 'taller-externo';            // editor, Python y letras: no cambian, se guardan una sola vez
 
 const ARCHIVOS = ['./', 'index.html', 'manifest.webmanifest', 'py-worker.js',
@@ -46,7 +49,11 @@ self.addEventListener('install', ev => {
 
 self.addEventListener('activate', ev => {
   ev.waitUntil((async () => {
-    for (const k of await caches.keys()) if (k.startsWith('taller-propio-') && k !== PROPIO) await caches.delete(k);
+    // Las versiones viejas de esta misma app. Las de antes no llevaban la dirección en el nombre y eran de la
+    // página principal: solo ella las borra.
+    const principal = !/\/preview\/$/.test(self.registration.scope);
+    for (const k of await caches.keys())
+      if ((k.startsWith(DE_ESTA) && k !== PROPIO) || (principal && k.startsWith('taller-propio-') && !k.includes('://'))) await caches.delete(k);
     // Si cambió la versión de Python, se borra la vieja para no ocupar lugar
     const externo = await caches.open(EXTERNO);
     for (const r of await externo.keys())
