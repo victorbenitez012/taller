@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <script>/* En iPhone y iPad, Safari agranda la página al tocar un campo de texto: con maximum-scale no lo hace, y se puede seguir pellizcando para agrandar */
 if (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) document.querySelector('meta[name=viewport]').content += ", maximum-scale=1";
-try { const l = +localStorage.getItem("taller-letra"); if (l >= 10 && l <= 28) document.documentElement.style.setProperty("--letra-cod", l + "px"); } catch (e) {}</script>
+try { const l = +localStorage.getItem("taller-letra"); if (l >= 8 && l <= 36) document.documentElement.style.setProperty("--letra-cod", l + "px"); } catch (e) {}</script>
 <title>Taller de código</title>
 <meta name="claude:search" content="Editor de código para practicar programación desde el celular, con Python y JavaScript que corren en el navegador, soluciones explicadas y una tabla de equivalencias desde C. Tiene una barra de símbolos para escribir llaves y paréntesis sin pelear con el teclado, y ejercicios que se corrigen solos con pruebas automáticas que marcan ✔ o ✘. Parecido a un IDE de bolsillo o un juez de ejercicios tipo kata.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -123,7 +123,7 @@ pre.out form.pide input{flex:1 1 9em;min-width:0;font:16px "JetBrains Mono",mono
 .aviso{display:flex;gap:10px;align-items:flex-start;font-size:14px;background:color-mix(in srgb,var(--blue) 14%,transparent);border-radius:8px;padding:8px 10px 8px 12px;margin:0 0 10px}
 .aviso span{flex:1}
 .aviso .btn{flex:none;min-width:36px;padding:4px 8px}
-.hintnav{position:fixed;right:12px;top:0;z-index:60;display:flex;flex-direction:column;gap:10px;touch-action:manipulation}
+.hintnav{position:fixed;right:12px;top:0;z-index:75;display:flex;flex-direction:column;gap:10px;touch-action:manipulation}
 .hintnav[hidden]{display:none}
 .hintnav button{width:54px;height:54px;border-radius:50%;border:1px solid #3a4250;background:#2a313d;color:#fff;font:700 18px Figtree,sans-serif;box-shadow:0 3px 10px rgba(0,0,0,.45);-webkit-tap-highlight-color:transparent}
 .hintnav button:active{transform:scale(.94)}
@@ -276,6 +276,9 @@ button,select,summary,label,a,input{touch-action:manipulation}
 #rueda[hidden]{display:none}
 #cmw .CodeMirror-gutters,#cmw .CodeMirror-gutter-wrapper{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #cmw.rodando .CodeMirror-gutters{background:#1f3b6e}
+.pellizco{overflow:hidden}
+#cartelLetra{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 70px);transform:translateX(-50%);z-index:80;padding:8px 14px;border-radius:12px;background:rgba(47,111,224,.95);color:#fff;font:700 16px/1 system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.5);pointer-events:none}
+#cartelLetra[hidden]{display:none}
 /* la lista de sugerencias va arriba de todo (el estilo propio de CodeMirror le pone z-index:10, debajo de la pantalla completa) */
 body .CodeMirror-hints{z-index:70;max-height:50vh;overflow-y:auto;-webkit-overflow-scrolling:touch;box-shadow:0 8px 24px rgba(0,0,0,.55)}
 /* el cursor y la línea donde está: amarillo, para encontrarlos de un vistazo */
@@ -1910,27 +1913,56 @@ const IDE = (() => {
 })();
 
 // ---------- letra del código: A− y A+, o pellizcar con dos dedos sobre el código ----------
-function letraGuardada(){ try { const l = +localStorage.getItem('taller-letra'); if (l >= 10 && l <= 28) return l; } catch (x) {} return 16; }
+function letraGuardada(){ try { const l = +localStorage.getItem('taller-letra'); if (l >= 8 && l <= 36) return l; } catch (x) {} return 16; }
 const LETRA = (() => {
+  const MIN = 8, MAX = 36;
   let px = letraGuardada(), espera = 0;
   function poner(v){
-    px = Math.max(10, Math.min(28, Math.round(v)));
+    px = Math.max(MIN, Math.min(MAX, Math.round(v)));
     document.documentElement.style.setProperty('--letra-cod', px + 'px');
     cancelAnimationFrame(espera); espera = requestAnimationFrame(() => { if (ed.letra) ed.letra(px); });
     try { localStorage.setItem('taller-letra', String(px)); } catch (x) {}
-    $('letraMenos').disabled = px <= 10; $('letraMas').disabled = px >= 28;
+    $('letraMenos').disabled = px <= MIN; $('letraMas').disabled = px >= MAX;
   }
   $('letraMenos').addEventListener('click', () => poner(px - 1));
   $('letraMas').addEventListener('click', () => poner(px + 1));
   const mesa = $('ed').closest('.mesa'), enCodigo = t => t && t.closest && t.closest('#cmw, #compEd, #mon');
+  // Pellizco: mientras movés los dedos, el código se agranda o achica como una foto (eso no traba, aunque sea
+  // largo); al soltar queda la letra nueva. Un cartelito muestra el tamaño.
   let base = null;
   const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
-  mesa.addEventListener('touchstart', e => { if (e.touches.length === 2 && enCodigo(e.target)) base = {d: dist(e.touches), px}; }, {passive: true});
-  mesa.addEventListener('touchmove', e => { if (base && e.touches.length === 2) { e.preventDefault(); poner(base.px * dist(e.touches) / base.d); } }, {passive: false});
-  mesa.addEventListener('touchend', e => { if (e.touches.length < 2) base = null; });
+  const cartel = document.createElement('div'); cartel.id = 'cartelLetra'; cartel.hidden = true; cartel.setAttribute('aria-hidden', 'true'); document.body.appendChild(cartel);
+  const hoja = t => { const c = t.closest('#cmw, #compEd, #mon'); return c && (c.querySelector('.CodeMirror') || c.querySelector('.monaco-editor') || c); };
+  mesa.addEventListener('touchstart', e => {
+    if (e.touches.length !== 2 || !enCodigo(e.target)) return;
+    if (e.cancelable) e.preventDefault();
+    const el = hoja(e.target), r = el.getBoundingClientRect(), t = e.touches;
+    const cx = (t[0].clientX + t[1].clientX) / 2 - r.left, cy = (t[0].clientY + t[1].clientY) / 2 - r.top;
+    base = {d: Math.max(20, dist(t)), px, el, nuevo: px};
+    el.style.transformOrigin = cx + 'px ' + cy + 'px'; el.style.willChange = 'transform';
+    el.parentElement.classList.add('pellizco');
+    cartel.textContent = px + ' px'; cartel.hidden = false;
+  }, {passive: false});
+  mesa.addEventListener('touchmove', e => {
+    if (!base || e.touches.length !== 2) return;
+    e.preventDefault();
+    const v = Math.max(MIN, Math.min(MAX, base.px * dist(e.touches) / base.d));
+    base.nuevo = Math.round(v);
+    base.el.style.transform = 'scale(' + (v / base.px).toFixed(3) + ')';
+    cartel.textContent = base.nuevo + ' px';
+  }, {passive: false});
+  const soltar = e => {
+    if (!base || (e.touches && e.touches.length >= 2)) return;
+    const b = base; base = null;
+    b.el.style.transform = ''; b.el.style.transformOrigin = ''; b.el.style.willChange = '';
+    b.el.parentElement.classList.remove('pellizco');
+    cartel.hidden = true;
+    if (b.nuevo !== b.px) poner(b.nuevo);
+  };
+  mesa.addEventListener('touchend', soltar); mesa.addEventListener('touchcancel', soltar);
   // Safari: que el pellizco cambie la letra y no agrande toda la página
   for (const ev of ['gesturestart', 'gesturechange']) mesa.addEventListener(ev, e => { if (enCodigo(e.target)) e.preventDefault(); }, {passive: false});
-  $('letraMenos').disabled = px <= 10; $('letraMas').disabled = px >= 28;
+  $('letraMenos').disabled = px <= MIN; $('letraMas').disabled = px >= MAX;
   return {poner, actual: () => px};
 })();
 
@@ -2242,6 +2274,7 @@ function usarCM(){
   }, {passive: true});
   scr.addEventListener('touchmove', e => {
     if (!desliz || rueda) return;
+    if (e.touches.length > 1) { desliz = null; return; }
     if (Math.abs(e.touches[0].clientY - desliz.y) > 30 && Math.abs(scr.scrollTop - desliz.top) > 12) {
       desliz = null;
       esconderTeclado();
@@ -2354,6 +2387,15 @@ function usarCM(){
     else { top = c.bottom; max = Math.max(60, abajo); }
     el.style.maxHeight = Math.floor(max) + 'px';
     el.style.top = ((parseFloat(el.style.top) || 0) + top - r.top) + 'px';
+    el.style.maxWidth = '';
+    if (!nav.hidden) {
+      const lim = nav.getBoundingClientRect().left - 10, r2 = el.getBoundingClientRect();
+      if (lim > 80 && r2.right > lim) {
+        const izq = Math.max(4, r2.left - (r2.right - lim));
+        el.style.left = ((parseFloat(el.style.left) || 0) + izq - r2.left) + 'px';
+        if (izq + r2.width > lim) el.style.maxWidth = Math.floor(lim - izq) + 'px';
+      }
+    }
   }
   ed.acomodarLista = acomodarLista;
   const mostrar = si => { enLista = si; pintarNav(); if (si) acomodarLista(); };
