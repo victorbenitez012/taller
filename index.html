@@ -2124,8 +2124,15 @@ function armarPlantilla(modelo, sangria, base){
 }
 const PALABRAS = {
   py: 'def return if elif else for while in not and or True False None print len range str int float list append lower upper replace split join sum max min abs round sorted break continue import from as class pass lambda input enumerate items keys values',
-  js: 'function return if else for while of in const let true false null undefined console log length push pop toLowerCase toUpperCase replaceAll split join includes reverse Math max min abs round String Number Array break continue new class'
+  js: 'function return if else for while of in const let true false null undefined console log length push pop toLowerCase toUpperCase replaceAll split join includes reverse Math max min abs round String Number Array break continue new class parseInt prompt forEach map filter Object keys try catch'
 };
+PALABRAS.py += ' strip isdigit open with try except format';
+// funciones y métodos conocidos: al elegirlos se escribe nombre() con el cursor adentro (o después, si no llevan datos)
+const FUNCS = {
+  py: new Set('print len range str int float list append lower upper replace split join sum max min abs round sorted input enumerate items keys values strip isdigit open format'.split(' ')),
+  js: new Set('log push pop toLowerCase toUpperCase replaceAll split join includes reverse max min abs round String Number Array parseInt prompt forEach map filter keys'.split(' '))
+};
+const SIN_DATOS = new Set('lower upper items keys values pop reverse strip isdigit toLowerCase toUpperCase'.split(' '));
 function usarCM(){
   const modo = () => ({py: 'python', js: 'javascript'})[LANG()] || null, sang = () => LANG() === 'js' ? 2 : 4;
   const div = document.createElement('div'); div.id = 'cmw';
@@ -2354,11 +2361,29 @@ function usarCM(){
       render: (el) => { const a = document.createElement('b'); a.textContent = clave; const b = document.createElement('small'); b.textContent = '  ' + tr('plantilla') + ': ' + tr(que); el.append(a, b); },
       hint: (c2, data) => ponerPlantilla(modeloTr(modelo), data.from, data.to)
     }));
-    const palabras = [...new Set([...(PALABRAS[LANG()] || '').split(' '), ...propias])].filter(w => w.startsWith(pref) && w !== pref).sort();
+    // primero los nombres que ya usaste en tu código (variables y funciones), después las del lenguaje
+    const codigo = c.getValue();
+    const tuyas = [...new Set(propias)].filter(w => w.startsWith(pref) && w !== pref).sort();
+    const delLenguaje = [...new Set((PALABRAS[LANG()] || '').split(' '))].filter(w => w.startsWith(pref) && w !== pref && !tuyas.includes(w)).sort();
+    // tus funciones: las que definiste (def / function / const x = (...) =>) o que ya llamaste con (
+    const tusFunc = new Set();
+    for (const m of codigo.matchAll(/\b(?:def|function)\s+([A-Za-z_]\w*)|\b([A-Za-z_]\w*)\s*=\s*(?:function\b|\([^)]*\)\s*=>|[A-Za-z_]\w*\s*=>)|\b([A-Za-z_]\w*)\(/g)) tusFunc.add(m[1] || m[2] || m[3]);
+    const F = FUNCS[LANG()] || new Set(), esFunc = w => F.has(w) || (tusFunc.has(w) && !/^(if|for|while|elif|return|not|and|or|in|switch|catch)$/.test(w));
+    const conParentesis = w => ({
+      text: w, displayText: w + '()',
+      hint: (c2, data) => {
+        const sig = c2.getRange(data.to, CodeMirror.Pos(data.to.line, data.to.ch + 1));
+        if (sig === '(') { c2.replaceRange(w, data.from, data.to, 'complete'); c2.setCursor(CodeMirror.Pos(data.from.line, data.from.ch + w.length + 1)); return; }
+        c2.replaceRange(w + '()', data.from, data.to, 'complete');
+        c2.setCursor(CodeMirror.Pos(data.from.line, data.from.ch + w.length + (SIN_DATOS.has(w) ? 2 : 1)));
+      }
+    });
+    const palabras = [...tuyas, ...delLenguaje];
     // cada plantilla va seguida de su palabra sola (def plantilla, def), para el que prefiere escribir todo
     const lista = [];
     for (const p of plantillas) { lista.push(p); if (p.text !== pref && !lista.includes(p.text) && !plantillas.some(q => q !== p && q.text === p.text && plantillas.indexOf(q) > plantillas.indexOf(p))) lista.push(p.text); }
     for (const w of palabras) if (!lista.includes(w)) lista.push(w);
+    lista.forEach((x, i) => { if (typeof x === 'string' && esFunc(x)) lista[i] = conParentesis(x); });
     lista.splice(9);
     if (!lista.length) return null;
     const res = {list: lista, from: CodeMirror.Pos(cur.line, ini), to: cur};
