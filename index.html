@@ -278,6 +278,9 @@ button,select,summary,label,a,input{touch-action:manipulation}
 #irFin{bottom:12px;background:rgba(48,54,64,.95);color:#c9d1d9;border:1px solid #4a5260}
 #irCursor{bottom:12px;background:#2f6fe0;color:#fff;border:1px solid #5b8ff0}
 #cmw.dosIr #irCursor{bottom:58px}
+/* con el ⇥ verde de la plantilla abajo a la derecha, cursor y final se suben arriba de él (antes se escondían) */
+body.conCampo #irFin,body.conCampo #irCursor{bottom:84px}
+body.conCampo #cmw.dosIr #irCursor{bottom:130px}
 #rueda{position:absolute;left:var(--rueda-x,48px);z-index:7;transform:translateY(-50%);padding:6px 10px;border-radius:10px;background:#2f6fe0;color:#fff;font:700 15px/1 "JetBrains Mono",ui-monospace,monospace;pointer-events:none;box-shadow:0 3px 12px rgba(0,0,0,.45);white-space:nowrap}
 #rueda[hidden]{display:none}
 #cmw .CodeMirror-gutters,#cmw .CodeMirror-gutter-wrapper{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -2507,8 +2510,10 @@ function usarCM(){
     nav.querySelectorAll('[data-h="-1"],[data-h="ok"],[data-h="1"]').forEach(b => b.hidden = !enLista);
     nav.querySelector('[data-h="campo"]').hidden = enLista || !hayCampo;
     const ver = enLista || hayCampo;
+    // solo la lista de sugerencias esconde los botones cursor/final; el ⇥ de la plantilla no
+    document.body.classList.toggle('conNav', enLista); document.body.classList.toggle('conCampo', !enLista && hayCampo);
     if (nav.hidden === !ver) { if (ver) ubicar(); return; }
-    nav.hidden = !ver; document.body.classList.toggle('conNav', ver); ubicar();
+    nav.hidden = !ver; ubicar();
   };
   // la lista de sugerencias: si abajo del cursor la tapa el teclado, va arriba (o se achica y se recorre)
   function acomodarLista(){
