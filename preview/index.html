@@ -218,7 +218,7 @@ pre.out{background:var(--slate);border-color:var(--edge)}
 .divisor:focus-visible{outline:none}
 @media(pointer:coarse){.divisor{height:22px}.divisor::before{top:7px;height:5px}}
 .panel-cons .term-h{margin:0;border:0;border-radius:0}
-.panel-cons pre.cons#out{height:var(--alto-cons,clamp(120px,24svh,280px));max-height:none;margin:0;border:0;border-radius:0}
+.panel-cons pre.cons#out{height:var(--alto-cons,clamp(120px,24svh,280px));padding-block:clamp(5px,calc(var(--alto-cons,200px) / 6),12px);max-height:none;margin:0;border:0;border-radius:0}
 .comp-h{display:flex;gap:8px;align-items:center;padding:4px 8px;background:#1b2029;font:600 12px var(--mono,monospace);color:#9aa3b2}
 .comp-h select{flex:1;min-width:0;font:14px "JetBrains Mono",monospace;background:#252b35;color:#e6e9ee;border:1px solid #3a4250;border-radius:6px;padding:4px 6px}
 #compEd{height:var(--alto-comp,clamp(140px,26svh,360px))}
@@ -1424,6 +1424,8 @@ const TAMANOS = (() => {
   const partes = {ed: {v: '--alto-ed', el: editor}, comp: {v: '--alto-comp', el: () => $('compEd')}, cons: {v: '--alto-cons', el: () => $('out')}};
   const refrescar = () => { if (ed.refrescar) ed.refrescar(); if (ed.refrescarComp) ed.refrescarComp(); };
   const lim = (v, a, b) => Math.max(a, Math.min(b, Math.round(v)));
+  // lo mínimo de cada parte: la consola se puede achicar hasta que muestre una sola línea
+  const MIN = {ed: 40, comp: 40, cons: 32};
   let guardado = {};
   try { guardado = JSON.parse(localStorage.getItem(CLAVE) || '{}') || {}; } catch (x) {}
   for (const [k, p] of Object.entries(partes)) if (guardado[k] > 0) raiz.setProperty(p.v, guardado[k] + 'px');
@@ -1431,7 +1433,8 @@ const TAMANOS = (() => {
   function linea(div, arriba, abajo){
     let ini = null;
     const mover = dy => {
-      const max = window.innerHeight * 0.85, a = lim(ini.a + dy, 90, max), b = lim(ini.b - (a - ini.a), 70, max);
+      dy = Math.min(dy, ini.b - MIN[ini.kb]);
+      const max = window.innerHeight * 0.85, a = lim(ini.a + dy, MIN[ini.ka], max), b = lim(ini.b - (a - ini.a), MIN[ini.kb], max);
       raiz.setProperty(partes[ini.ka].v, a + 'px'); raiz.setProperty(partes[ini.kb].v, b + 'px');
       guardado[ini.ka] = a; guardado[ini.kb] = b; refrescar();
     };
@@ -1627,8 +1630,12 @@ function usarCM(){
       render: (el) => { const a = document.createElement('b'); a.textContent = clave; const b = document.createElement('small'); b.textContent = '  plantilla: ' + que; el.append(a, b); },
       hint: (c2, data) => ponerPlantilla(modelo, data.from, data.to)
     }));
-    const palabras = [...new Set([...(PALABRAS[LANG()] || '').split(' '), ...propias])].filter(w => w.startsWith(pref) && w !== pref && !plantillas.some(p => p.text === w)).sort();
-    const lista = [...plantillas, ...palabras].slice(0, 9);
+    const palabras = [...new Set([...(PALABRAS[LANG()] || '').split(' '), ...propias])].filter(w => w.startsWith(pref) && w !== pref).sort();
+    // cada plantilla va seguida de su palabra sola (def plantilla, def), para el que prefiere escribir todo
+    const lista = [];
+    for (const p of plantillas) { lista.push(p); if (p.text !== pref && !lista.includes(p.text) && !plantillas.some(q => q !== p && q.text === p.text && plantillas.indexOf(q) > plantillas.indexOf(p))) lista.push(p.text); }
+    for (const w of palabras) if (!lista.includes(w)) lista.push(w);
+    lista.splice(9);
     if (!lista.length) return null;
     const res = {list: lista, from: CodeMirror.Pos(cur.line, ini), to: cur};
     // los botones ▲ OK ▼ se ven solo mientras la lista de sugerencias está en pantalla
@@ -1750,11 +1757,12 @@ function usarMonaco(){
   for (const [lang, id] of [['py', 'python'], ['js', 'javascript']]) monaco.languages.registerCompletionItemProvider(id, {
     provideCompletionItems: (mod, p) => {
       const w = mod.getWordUntilPosition(p), range = new monaco.Range(p.lineNumber, w.startColumn, p.lineNumber, w.endColumn);
-      return {suggestions: PLANTILLAS[lang].map(([clave, que, modelo], k) => {
+      const solas = [...new Set(PLANTILLAS[lang].map(p => p[0]))].map((clave, k) => ({label: clave, kind: monaco.languages.CompletionItemKind.Keyword, insertText: clave, range, sortText: '1' + k}));
+      return {suggestions: solas.concat(PLANTILLAS[lang].map(([clave, que, modelo], k) => {
         let n = 0; const snip = modelo.replace(/\$\{([^}]*)\}/g, (_, t) => '${' + (++n) + (t ? ':' + t : '') + '}');
         return {label: {label: clave, description: 'plantilla: ' + que}, kind: monaco.languages.CompletionItemKind.Snippet, insertText: snip,
           insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet, range, sortText: '0' + k, documentation: modelo.replace(/\$\{([^}]*)\}/g, '$1').replace(/\t/g, '    ')};
-      })};
+      }))};
     }
   });
   // al cambiar de lenguaje o de ejercicio, pintar() pone ed.value: ajusta el idioma ahí. Por si el texto es igual, también acá:
