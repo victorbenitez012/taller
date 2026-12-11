@@ -66,11 +66,11 @@ summary{cursor:pointer;font-weight:600;min-height:28px}
 .sym button{flex:none;min-width:44px;height:44px;border:0;border-radius:8px;background:#2a313d;color:#e6e9ee;font:600 17px "JetBrains Mono",monospace;padding:0 10px}
 .sym button:active{background:var(--blue)}
 .sym .sep{flex:none;width:1px;background:#3a4250;margin:4px 2px}
-textarea#ed{display:block;width:100%;height:clamp(220px,42svh,520px);border:0;resize:vertical;background:var(--slate);color:#e6e9ee;font:16px/1.55 "JetBrains Mono",ui-monospace,monospace;padding:14px 14px 20px;tab-size:4;white-space:pre;overflow:auto;caret-color:#7fb0ff}
+textarea#ed{display:block;width:100%;height:var(--alto-ed,clamp(220px,42svh,520px));border:0;resize:vertical;background:var(--slate);color:#e6e9ee;font:16px/1.55 "JetBrains Mono",ui-monospace,monospace;padding:14px 14px 20px;tab-size:4;white-space:pre;overflow:auto;caret-color:#7fb0ff}
 textarea#ed:focus{outline:none}
-#mon{height:clamp(260px,46svh,560px);resize:vertical;overflow:hidden}
+#mon{height:var(--alto-ed,clamp(260px,46svh,560px));resize:vertical;overflow:hidden}
 .mesa.monaco textarea#ed,.mesa.cm textarea#ed{display:none}
-#cmw .CodeMirror{height:clamp(240px,44svh,520px);background:var(--slate);color:#d4d4d4;font:16px/1.55 "JetBrains Mono",ui-monospace,monospace}
+#cmw .CodeMirror{height:var(--alto-ed,clamp(240px,44svh,520px));background:var(--slate);color:#d4d4d4;font:16px/1.55 "JetBrains Mono",ui-monospace,monospace}
 #cmw .CodeMirror-gutters{background:#1b2029;border-right:1px solid #2a303a}
 #cmw .CodeMirror-linenumber{color:#6b7380;padding:0 6px 0 4px}
 #cmw .CodeMirror-cursor{border-left:2px solid #7fb0ff}
@@ -204,6 +204,11 @@ body.js .dot{background:#f1e05a}
 .term-h .cmd::before{content:"$ ";color:var(--ok)}
 .salida .term-h+pre,.salida .term-h+ul{margin-top:0;border-radius:0 0 8px 8px}
 pre.out{background:var(--slate);border-color:var(--edge)}
+pre.cons#out{max-height:var(--alto-cons,260px)}
+.tira{flex:none;align-self:center;width:56px;height:22px;margin:-4px 0;border-radius:11px;background:#2a313d;cursor:ns-resize;touch-action:none;display:grid;place-items:center;-webkit-user-select:none;user-select:none}
+.tira::before{content:"";width:28px;height:4px;border-radius:2px;background:#8a93a3}
+.tira:focus-visible{outline:3px solid var(--blue)}
+.tira.tirando{background:var(--blue)}
 pre.cons{background:var(--slate)}
 .pr{border:1px solid var(--edge);border-top:0;padding:0 12px;border-radius:0 0 8px 8px;background:var(--slate)}
 .casos li{border-bottom-color:var(--edge);font-family:var(--mono);font-size:13px}
@@ -355,7 +360,7 @@ pre.cons{background:var(--slate)}
       <pre class="out cons" id="ppOut"></pre>
     </div>
     <div class="salida">
-      <div class="term-h"><span>Consola</span><span class="cmd" id="cmd"></span></div>
+      <div class="term-h"><span>Consola</span><span class="cmd" id="cmd"></span><span class="tira" id="tira" role="separator" aria-orientation="horizontal" tabindex="0" aria-label="Tamaño de la consola: arrastrá hacia arriba para agrandarla y hacia abajo para achicarla" title="Arrastrá para cambiar el tamaño (doble toque: vuelve al de siempre)"></span></div>
       <pre class="out cons" id="out">Todavía no corriste nada.</pre>
       <div id="prBox" hidden><div class="term-h"><span>Pruebas automáticas</span></div><ul class="casos pr" id="pr"></ul></div>
     </div>
@@ -1384,6 +1389,32 @@ $('reset').addEventListener('click', () => {
 
 $('usarSol').addEventListener('click', () => { ed.value = $('sol').textContent; cambio(); marcar(); ed.scrollIntoView({block: 'center'}); correr(false); });
 $('copSol').addEventListener('click', async () => { try { await navigator.clipboard.writeText($('sol').textContent); $('copSol').textContent = 'Copiada'; } catch (e) { $('copSol').textContent = 'No pude copiar'; } setTimeout(() => { $('copSol').textContent = 'Copiar'; }, 2000); });
+// ---------- tamaño del editor y de la consola: se arrastra la manija de la consola ----------
+(() => {
+  const raiz = document.documentElement.style, t = $('tira'), CLAVE = 'taller-tamanos-v1';
+  const editor = () => document.querySelector('#cmw .CodeMirror') || $('mon') || $('ed');
+  const lim = (v, a, b) => Math.max(a, Math.min(b, Math.round(v)));
+  const poner = (e, c) => { raiz.setProperty('--alto-ed', e + 'px'); raiz.setProperty('--alto-cons', c + 'px'); if (ed.refrescar) ed.refrescar(); };
+  const guardarT = (e, c) => { try { localStorage.setItem(CLAVE, JSON.stringify({e, c})); } catch (x) {} };
+  try { const g = JSON.parse(localStorage.getItem(CLAVE) || 'null'); if (g && g.e > 0 && g.c > 0) poner(g.e, g.c); } catch (x) {}
+  let ini = null, ultimo = null;
+  const mover = dy => {
+    const alto = window.innerHeight, e = lim(ini.e + dy, 120, alto * 0.85), c = lim(ini.c - (e - ini.e), 80, alto * 0.85);
+    ultimo = {e, c}; poner(e, c);
+  };
+  t.addEventListener('pointerdown', ev => {
+    ev.preventDefault(); t.setPointerCapture && t.setPointerCapture(ev.pointerId); t.classList.add('tirando');
+    ini = {y: ev.clientY, e: editor().getBoundingClientRect().height, c: parseFloat(getComputedStyle($('out')).maxHeight) || 260};
+  });
+  t.addEventListener('pointermove', ev => { if (ini) mover(ev.clientY - ini.y); });
+  const soltar = () => { if (!ini) return; ini = null; t.classList.remove('tirando'); if (ultimo) guardarT(ultimo.e, ultimo.c); };
+  t.addEventListener('pointerup', soltar); t.addEventListener('pointercancel', soltar);
+  t.addEventListener('keydown', ev => {
+    const d = {ArrowUp: -24, ArrowDown: 24}[ev.key]; if (!d) return; ev.preventDefault();
+    ini = {y: 0, e: editor().getBoundingClientRect().height, c: parseFloat(getComputedStyle($('out')).maxHeight) || 260}; mover(d); soltar();
+  });
+  t.addEventListener('dblclick', () => { raiz.removeProperty('--alto-ed'); raiz.removeProperty('--alto-cons'); if (ed.refrescar) ed.refrescar(); try { localStorage.removeItem(CLAVE); } catch (x) {} });
+})();
 try {
   const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   if (WEB && ios && !navigator.standalone && !localStorage.getItem('taller-ios-visto')) $('ios').hidden = false;
@@ -1439,6 +1470,7 @@ function usarCM(){
   ed.setSelectionRange = (a, b) => cm.setSelection(pos(a), pos(b));
   ed.setRangeText = (t, a, b) => cm.replaceRange(t, pos(a), pos(b));
   ed.focus = () => cm.focus();
+  ed.refrescar = () => requestAnimationFrame(() => cm.refresh());
   ed.select = () => { cm.execCommand('selectAll'); cm.focus(); };
   ed.scrollIntoView = o => div.scrollIntoView(o);
   ed.marcarError = linea => { sacarError(); if (linea < 1 || linea > cm.lineCount()) return; errLinea = cm.addLineClass(linea - 1, 'background', 'cm-linea-error'); cm.scrollIntoView({line: linea - 1, ch: 0}, 60); };
