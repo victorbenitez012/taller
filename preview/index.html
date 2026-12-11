@@ -1587,7 +1587,9 @@ const TAMANOS = (() => {
         else if (ini.b - dy < MIN.cons - 40) return plegar(true);
       }
       raiz.setProperty(partes[ini.ka].v, a + 'px'); raiz.setProperty(partes[ini.kb].v, b + 'px');
-      guardado[ini.ka] = a; guardado[ini.kb] = b; refrescar();
+      // con comparar abierto, el alto de tu código es solo para ese rato: al cerrarlo vuelve al de siempre
+      if (!(ini.ka === 'ed' && !$('comp').hidden)) guardado[ini.ka] = a;
+      guardado[ini.kb] = b; refrescar();
     };
     const empezar = y => { const ka = arriba(), kb = abajo; ini = {y, ka, kb, a: altoDe(partes[ka].el()), b: altoDe(partes[kb].el())}; };
     const terminar = () => {
@@ -1595,11 +1597,20 @@ const TAMANOS = (() => {
       // la consola casi en una línea: queda justo en una línea (en el celu cuesta llevar el dedo hasta el borde)
       if (ini.kb === 'cons' && guardado.cons > MIN.cons && guardado.cons < 72) { guardado.cons = MIN.cons; raiz.setProperty(partes.cons.v, MIN.cons + 'px'); refrescar(); }
       ini = null; div.classList.remove('tirando'); try { localStorage.setItem(CLAVE, JSON.stringify(guardado)); } catch (x) {} };
-    div.addEventListener('pointerdown', ev => { ev.preventDefault(); try { div.setPointerCapture(ev.pointerId); } catch (x) {} div.classList.add('tirando'); empezar(ev.clientY); });
-    div.addEventListener('pointermove', ev => { if (ini) mover(ev.clientY - ini.y); });
+    const deCero = () => { for (const k of [arriba(), abajo]) { raiz.removeProperty(partes[k].v); delete guardado[k]; } if (abajo === 'comp') encajar(); refrescar(); try { localStorage.setItem(CLAVE, JSON.stringify(guardado)); } catch (x) {} };
+    let toque = 0;  // dos toques seguidos en la línea (en el celu no hay doble clic): vuelve al tamaño de siempre
+    div.addEventListener('pointerdown', ev => {
+      ev.preventDefault(); try { div.setPointerCapture(ev.pointerId); } catch (x) {}
+      if (ev.pointerType === 'touch' && Date.now() - toque < 350) { toque = 0; return deCero(); }
+      toque = Date.now(); div.classList.add('tirando'); empezar(ev.clientY);
+    });
+    div.addEventListener('pointermove', ev => { if (ini) { if (Math.abs(ev.clientY - ini.y) > 8) toque = 0; mover(ev.clientY - ini.y); } });
     div.addEventListener('pointerup', terminar); div.addEventListener('pointercancel', terminar);
+    // en el iPhone, que el dedo en la línea nunca mueva la página en vez de la línea
+    div.addEventListener('touchstart', ev => ev.preventDefault(), {passive: false});
+    div.addEventListener('touchmove', ev => ev.preventDefault(), {passive: false});
     div.addEventListener('keydown', ev => { const d = {ArrowUp: -24, ArrowDown: 24}[ev.key]; if (!d) return; ev.preventDefault(); empezar(0); mover(d); terminar(); });
-    div.addEventListener('dblclick', () => { for (const k of [arriba(), abajo]) { raiz.removeProperty(partes[k].v); delete guardado[k]; } refrescar(); try { localStorage.setItem(CLAVE, JSON.stringify(guardado)); } catch (x) {} });
+    div.addEventListener('dblclick', deCero);
   }
   // tocar ▾ (o el título "Consola") deja la consola en un solo renglón: solo su barra con ▶ Probar
   const panel = $('out').closest('.panel-cons'), plegada = () => panel.classList.contains('plegada');
@@ -1615,9 +1626,24 @@ const TAMANOS = (() => {
   $('consTit').addEventListener('click', () => plegar(!plegada()));
   // al probar, si estaba plegada se abre para que veas lo que muestra tu programa
   $('probar').addEventListener('click', () => { if (plegada()) plegar(false); });
+  // al abrir comparar: tu código y el de abajo se reparten la pantalla, así las dos líneas y la consola se ven sin
+  // tener que bajar (en el celu, bajar con el dedo sobre un código mueve el código y no la página)
+  function encajar(){
+    const mesa = $('ed').closest('.mesa'), vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+    const e = altoDe(editor()), c = altoDe($('compEd')), k = altoDe($('out')), resto = altoDe(mesa) - e - c - k;
+    const libre = Math.round(vh - Math.max(0, resto) - k - 12);
+    if (libre < 2 * MIN.comp) return;
+    const arriba = Math.round(libre * 0.55);
+    raiz.setProperty('--alto-ed', arriba + 'px'); raiz.setProperty('--alto-comp', (libre - arriba) + 'px');
+    refrescar();
+    const top = mesa.getBoundingClientRect().top;
+    if (Math.abs(top) > 4) try { window.scrollTo({top: window.scrollY + top, behavior: 'smooth'}); } catch (x) {}
+  }
+  // al cerrarlo, tu código vuelve al alto que tenía
+  function desencajar(){ if (guardado.ed > 0) raiz.setProperty('--alto-ed', guardado.ed + 'px'); else raiz.removeProperty('--alto-ed'); refrescar(); }
   linea($('divComp'), () => 'ed', 'comp');
   linea($('divCons'), () => $('comp').hidden ? 'ed' : 'comp', 'cons');
-  return {refrescar, plegar, plegada};
+  return {refrescar, plegar, plegada, encajar, desencajar};
 })();
 
 // ---------- comparar: otro código abajo del tuyo, para mirar mientras escribís ----------
@@ -1647,7 +1673,7 @@ const COMP = (() => {
   }
   function abrir(si){
     $('comp').hidden = $('divComp').hidden = !si; $('compBtn').classList.toggle('pri', si);
-    if (si) mostrar(); TAMANOS.refrescar();
+    if (si) { mostrar(); TAMANOS.encajar(); } else TAMANOS.desencajar();
   }
   $('compBtn').addEventListener('click', () => abrir($('comp').hidden));
   $('compX').addEventListener('click', () => abrir(false));
