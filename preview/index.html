@@ -207,6 +207,47 @@ pre.cons{background:var(--slate)}
 .pp-marco{background:var(--bg)}
 .nota{font-family:var(--mono);font-size:12px}
 @media(prefers-reduced-motion:reduce){h1::after{animation:none}}
+
+/* ---------- explorador de archivos (Editor libre) ---------- */
+.solo .ej{display:none}
+@media(min-width:900px){.solo .main{grid-template-columns:minmax(230px,3fr) minmax(0,9fr)}.exp{position:sticky;top:12px;max-height:calc(100dvh - 24px);overflow:auto}}
+.exp{background:var(--panel);border:1px solid var(--edge);border-radius:12px;overflow:hidden}
+.exp-h{margin:0;padding:0}
+.exp-h button{display:flex;align-items:center;gap:8px;width:100%;min-height:40px;padding:8px 14px;border:0;background:none;font:600 12px var(--mono);color:var(--mute);letter-spacing:.06em;text-transform:uppercase;text-align:left}
+.exp-h button[aria-expanded=false] .car{transform:rotate(-90deg)}
+.exp-h span::before{display:none}
+#expCuerpo{padding:10px 10px 12px}
+.exp-bar{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.btn.chico{min-height:36px;padding:0 10px;font-size:13px}
+.btn.peligro{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 50%,var(--edge))}
+.arbol{font:14px/1.3 var(--mono)}
+.fila{display:flex;align-items:center;border-radius:6px;padding-left:calc(var(--n) * 14px)}
+.fila:hover{background:#1c2128}
+.fila.activa{background:color-mix(in srgb,var(--blue) 20%,transparent)}
+.fila.sel>.nom{color:var(--ink)}
+.fila .nom{flex:1;display:flex;align-items:center;gap:8px;min-height:38px;padding:4px 6px;border:0;background:none;color:var(--ink);font:inherit;text-align:left;overflow:hidden}
+.fila .nom span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fila.raiz .nom{font-weight:600;text-transform:uppercase;font-size:12px;letter-spacing:.06em;color:var(--mute)}
+.car{width:10px;flex:none;color:var(--mute);display:inline-block;transition:transform .15s}
+.fila .mas{flex:none;width:38px;min-height:38px;border:0;background:none;color:var(--mute);font-size:18px;border-radius:6px}
+.fila .mas:hover,.fila .mas:focus-visible{color:var(--ink);background:#262c36}
+.menu{display:flex;flex-wrap:wrap;gap:6px;padding:4px 0 8px calc(var(--n) * 14px + 24px)}
+.vacio,.exp-nota{color:var(--mute);font-size:13px;margin:8px 4px 0}
+.exp-uso{margin-top:10px;font-size:14px}
+.exp-uso ul{margin:8px 0 4px;padding-left:20px}
+.exp-uso li{margin-bottom:6px}
+.dot{flex:none;width:8px;height:8px;border-radius:50%;background:#8b949e;display:inline-block}
+.dot[data-ext=py]{background:#3572a5}.dot[data-ext=js]{background:#f1e05a}.dot[data-ext=json]{background:#cbcb41}
+.dot[data-ext=md]{background:#519aba}.dot[data-ext=html]{background:#e34c26}.dot[data-ext=css]{background:#a074c4}.dot[data-ext=txt],.dot[data-ext=csv]{background:#8b949e}
+.tab{box-shadow:none;background:#010409;color:var(--mute);padding:0}
+.tab.activa{background:var(--slate);color:var(--ink);box-shadow:inset 0 2px var(--blue)}
+.tab>span:only-child,.tab #archivo{padding:9px 16px 9px 0}
+.tab:has(#archivo){padding-left:16px}
+.tab.vacia{padding:9px 16px;font-style:italic}
+.tabn{display:flex;align-items:center;gap:8px;min-height:38px;padding:0 4px 0 14px;border:0;background:none;color:inherit;font:inherit}
+.tabx{width:32px;min-height:38px;border:0;background:none;color:var(--mute);font-size:17px}
+.tabx:hover{color:var(--ink)}
+.mesa.sinArchivo #cmw,.mesa.sinArchivo #mon,.mesa.sinArchivo #ed{opacity:.35;pointer-events:none}
 </style>
 </head>
 <body>
@@ -250,9 +291,34 @@ pre.cons{background:var(--slate)}
     <div class="prog"><span id="progTxt"></span><div class="b"><i id="progBar"></i></div></div>
   </section>
 
+  <section class="exp" id="exp" aria-label="Archivos del proyecto" hidden>
+    <div class="panel-h exp-h"><button type="button" id="expTog" aria-expanded="true"><span class="car" aria-hidden="true">▾</span><span id="expTit">Explorador</span></button></div>
+    <div id="expCuerpo">
+      <div class="exp-bar">
+        <button type="button" class="btn chico" id="nArch">+ Archivo</button>
+        <button type="button" class="btn chico" id="nCarp">+ Carpeta</button>
+        <button type="button" class="btn chico" id="subir">Subir</button>
+        <button type="button" class="btn chico" id="bajar">Bajar .zip</button>
+        <button type="button" class="btn chico" id="abrirReal" hidden>Abrir carpeta de la compu</button>
+        <button type="button" class="btn chico" id="cerrarReal" hidden>Volver al proyecto de la app</button>
+      </div>
+      <div class="arbol" id="arbol" role="tree" aria-label="Archivos"></div>
+      <p class="exp-nota" id="expNota"></p>
+      <details class="exp-uso"><summary>Cómo se usa</summary><ul>
+        <li>Tocá un archivo para abrirlo en una pestaña. <b>▶ Probar</b> corre el archivo abierto.</li>
+        <li><b>⋯</b> al lado de cada archivo o carpeta: renombrar, mover o borrar.</li>
+        <li>Los archivos nuevos van a la carpeta que tocaste último. Para volver a la raíz, tocá el nombre del proyecto.</li>
+        <li>En Python, traé otro archivo con <code>from saludos import saludar</code>. Tu programa también puede leer y escribir archivos de texto con <code>open()</code>.</li>
+        <li>En JavaScript, con <code>require('./saludos.js')</code> y <code>module.exports</code>.</li>
+        <li><b>Bajar .zip</b> guarda todo el proyecto en un archivo, y <b>Subir</b> abre un .zip o suma archivos sueltos.</li>
+      </ul></details>
+      <input type="file" id="archivoIn" multiple hidden>
+    </div>
+  </section>
+
   <section aria-label="Editor">
     <div class="mesa">
-      <div class="tabs"><span class="tab"><i class="dot" aria-hidden="true"></i><span id="archivo">main.py</span></span></div>
+      <div class="tabs" id="tabs"><span class="tab activa"><i class="dot" aria-hidden="true"></i><span id="archivo">main.py</span></span></div>
       <div class="sym" id="sym"></div>
       <textarea id="ed" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Tu código"></textarea>
       <div class="acc">
@@ -374,7 +440,7 @@ json.dumps(_r)
 \`;
 function limpiarError(m){
   const l = String(m).split('\\n'); const i = l.findIndex(x => x.includes('<exec>'));
-  return (i >= 0 ? l.slice(i) : l.slice(-3)).join('\\n').replaceAll('File "<exec>", ', '').trim();
+  return (i >= 0 ? l.slice(i) : l.slice(-3)).join('\\n').replaceAll('File "<exec>", ', '').replaceAll('/home/pyodide/proyecto/', '').trim();
 }
 // Paso a paso: corre el código con sys.settrace y saca una "foto" de las variables en cada línea.
 const TRACER = \`
@@ -438,6 +504,42 @@ _res['pasos'] = _pasos
 _res['salida'] = _out.getvalue()
 json.dumps(_res)
 \`;
+// Proyecto: copia los archivos a una carpeta de Python antes de correr, y después lee lo que el programa dejó.
+const PREP = \`
+import os, sys, json, shutil, importlib
+_R = '/home/pyodide/proyecto'
+for _k in [k for k, m in list(sys.modules.items()) if (getattr(m, '__file__', None) or '').startswith(_R + '/')]:
+    del sys.modules[_k]
+if os.path.isdir(_R):
+    shutil.rmtree(_R)
+os.makedirs(_R)
+for _p, _t in json.loads(_F).items():
+    _a = os.path.join(_R, _p)
+    os.makedirs(os.path.dirname(_a), exist_ok=True)
+    with open(_a, 'w', encoding='utf-8') as _f:
+        _f.write(_t)
+os.chdir(_R)
+sys.path[:] = [x for x in sys.path if not (x == _R or x.startswith(_R + '/'))]
+sys.path.insert(0, os.path.dirname(os.path.join(_R, _M)))
+importlib.invalidate_caches()
+\`;
+const LEER = \`
+import os, json
+_R = '/home/pyodide/proyecto'
+_o = {}
+for _b, _ds, _fs in os.walk(_R):
+    _ds[:] = [d for d in _ds if d != '__pycache__']
+    for _n in _fs:
+        _a = os.path.join(_b, _n)
+        if os.path.getsize(_a) > 300000:
+            continue
+        try:
+            with open(_a, encoding='utf-8') as _f:
+                _o[os.path.relpath(_a, _R)] = _f.read()
+        except Exception:
+            pass
+json.dumps(_o)
+\`;
 onmessage = async ev => {
   const {lang, code, fn, tests} = ev.data;
   if (ev.data.modo === 'pasos') {
@@ -453,8 +555,23 @@ onmessage = async ev => {
       send('listo');
       const log = (...a) => send('out', a.map(x => typeof x === 'string' ? x : ver(x)).join(' ') + '\\n');
       const cons = {log, error: log, warn: log, info: log};
-      const f = new Function('console', code + (fn ? '\\n;return typeof ' + fn + ' === "function" ? ' + fn + ' : null;' : ''));
-      const g = f(cons);
+      // require: trae otros archivos del proyecto (module.exports), como en Node
+      const files = ev.data.files || {}, cache = {};
+      const norm = p => { const r = []; for (const s of p.split('/')) { if (!s || s === '.') continue; if (s === '..') r.pop(); else r.push(s); } return r.join('/'); };
+      const dir = p => p.includes('/') ? p.slice(0, p.lastIndexOf('/')) : '';
+      const req = desde => nombre => {
+        if (!/^\\.\\.?\\//.test(nombre)) throw new Error('Acá solo se pueden traer archivos del proyecto, por ejemplo require("./utils.js")');
+        const p = norm(dir(desde) + '/' + nombre), c = [p, p + '.js', p + '.json', p + '/index.js'].find(x => x in files);
+        if (!c) throw new Error('No existe el archivo ' + p);
+        if (cache[c]) return cache[c].exports;
+        const module = cache[c] = {exports: {}};
+        if (c.endsWith('.json')) module.exports = JSON.parse(files[c]);
+        else new Function('console', 'require', 'module', 'exports', files[c])(cons, req(c), module, module.exports);
+        return module.exports;
+      };
+      const mod = {exports: {}};
+      const f = new Function('console', 'require', 'module', 'exports', code + (fn ? '\\n;return typeof ' + fn + ' === "function" ? ' + fn + ' : null;' : ''));
+      const g = f(cons, req(ev.data.main || 'main.js'), mod, mod.exports);
       if (fn) {
         if (!g) send('nofn', fn);
         else send('res', tests.map(([a, e]) => { try { const r = g(...JSON.parse(JSON.stringify(a))); return [igual(r, e), ver(r)]; } catch (x) { return [false, x.name + ': ' + x.message]; } }));
@@ -465,8 +582,18 @@ onmessage = async ev => {
       p.setStdout({batched: s => send('out', s + '\\n')});
       p.setStderr({batched: s => send('out', s + '\\n')});
       const ns = p.globals.get('dict')();
+      const proy = !!ev.data.files;
+      if (proy) {
+        const pn = p.globals.get('dict')(); pn.set('_F', JSON.stringify(ev.data.files)); pn.set('_M', ev.data.main || 'main.py');
+        p.runPython(PREP, {globals: pn});
+        ns.set('__file__', '/home/pyodide/proyecto/' + (ev.data.main || 'main.py'));
+      }
+      ns.set('__name__', '__main__');
+      let fallo = false;
       try { await p.runPythonAsync(code, {globals: ns}); }
-      catch (x) { send('err', limpiarError(x.message)); send('fin'); return; }
+      catch (x) { send('err', limpiarError(x.message)); fallo = true; }
+      if (proy) { try { send('archivos', JSON.parse(p.runPython(LEER, {globals: p.globals.get('dict')()}))); } catch (x) {} }
+      if (fallo) { send('fin'); return; }
       if (fn) {
         ns.set('_T', JSON.stringify(tests));
         const r = JSON.parse(p.runPython(HARN.replaceAll('FN', fn), {globals: ns}));
@@ -500,8 +627,8 @@ $('sym').addEventListener('click', e => {
   const s = SYM[+b.dataset.i];
   if (s[1] === 'L' || s[1] === 'R') { const p = Math.max(0, ed.selectionStart + (s[1] === 'L' ? -1 : 1)); ed.focus(); ed.setSelectionRange(p, p); return; }
   let t = s[1];
-  if (S.lang === 'js' && s[0] === '#') t = '// ';
-  if (S.lang === 'py' && s[0] === '⇥') t = '    '; else if (s[0] === '⇥') t = '  ';
+  if (LANG() === 'js' && s[0] === '#') t = '// ';
+  if (LANG() !== 'js' && s[0] === '⇥') t = '    '; else if (s[0] === '⇥') t = '  ';
   insertar(t, s[2] || 0);
 });
 
@@ -511,7 +638,7 @@ const marcar = () => { const v = ed.value; if (hist.length && hist[hist.length -
 $('deshacer').addEventListener('click', () => {
   if (hist.length < 2) return;
   hist.pop(); const h = hist[hist.length - 1];
-  ed.value = h.v; ed.focus(); ed.setSelectionRange(h.s, h.s); S.codes[clave()] = ed.value; guardar();
+  ed.value = h.v; ed.focus(); ed.setSelectionRange(h.s, h.s); cambio();
 });
 function insertar(t, atras){
   ed.focus();
@@ -519,25 +646,382 @@ function insertar(t, atras){
   if (atras) { const p = ed.selectionStart - atras; ed.setSelectionRange(p, p); }
   cambio(); marcar();
 }
-function cambio(){ S.codes[clave()] = ed.value; guardar(); }
+function cambio(){ if (PROY()) { if (P.activo) ponerArchivo(P.activo, ed.value); return; } S.codes[clave()] = ed.value; guardar(); }
 // El iPhone y el copiar/pegar meten espacios raros, tabs y comillas curvas: Python no los acepta.
 function limpiarCodigo(){
+  if (LANG() === 'txt') return;  // en notas y textos, las comillas curvas y los tabs pueden ser a propósito
   const v = ed.value, n = v.replace(/[  -​ 　]/g, ' ').replace(/\t/g, '    ').replace(/[“”„«»]/g, '"').replace(/[‘’‚]/g, "'").replace(/\r/g, '');
   if (n === v) return;
   const s = ed.selectionStart + (n.length - v.length); ed.value = n; ed.setSelectionRange(s, s);
 }
 ed.addEventListener('input', () => { limpiarCodigo(); cambio(); clearTimeout(tHist); tHist = setTimeout(marcar, 400); });
 ed.addEventListener('keydown', e => {
-  if (e.key === 'Tab') { e.preventDefault(); insertar(S.lang === 'py' ? '    ' : '  ', 0); }
+  if (e.key === 'Tab') { e.preventDefault(); insertar(LANG() === 'js' ? '  ' : '    ', 0); }
   else if (e.key === 'Enter') {
     const v = ed.value, s = ed.selectionStart;
     const linea = v.slice(v.lastIndexOf('\n', s - 1) + 1, s);
     let ind = (linea.match(/^\s*/) || [''])[0];
     const fin = linea.trimEnd();
-    if (fin.endsWith(':') || fin.endsWith('{') || fin.endsWith('[') || fin.endsWith('(')) ind += S.lang === 'py' ? '    ' : '  ';
+    if (fin.endsWith(':') || fin.endsWith('{') || fin.endsWith('[') || fin.endsWith('(')) ind += LANG() === 'js' ? '  ' : '    ';
     e.preventDefault(); insertar('\n' + ind, 0);
   }
 });
+
+// ---------- proyecto: carpetas y archivos, solo en el Editor libre ----------
+// Los archivos viven en este dispositivo (localStorage) y andan sin señal. En la compu se puede abrir una carpeta real.
+const PK = 'taller-proyecto-v1';
+const PROY = () => S.nivel === 'e';
+const extDe = p => (p.match(/\.([a-z0-9]+)$/i) || [])[1]?.toLowerCase() || '';
+const langDe = p => ({py: 'py', js: 'js'})[extDe(p)] || 'txt';
+const LANG = () => PROY() && P.activo ? langDe(P.activo) : S.lang;
+const base = p => p.slice(p.lastIndexOf('/') + 1);
+const padre = p => p.includes('/') ? p.slice(0, p.lastIndexOf('/')) : '';
+const EJEMPLO = {
+  'main.py': '# Tu proyecto. ▶ Probar corre el archivo que tenés abierto.\n# Este trae una función de otro archivo del proyecto:\nfrom saludos import saludar\n\nprint(saludar("mundo"))\n',
+  'saludos.py': 'def saludar(nombre):\n    return "Hola, " + nombre + "!"\n',
+  'main.js': "// En JavaScript, traés otro archivo del proyecto con require:\nconst { saludar } = require('./saludos.js');\n\nconsole.log(saludar('mundo'));\n",
+  'saludos.js': "function saludar(nombre) {\n  return 'Hola, ' + nombre + '!';\n}\n\n// lo que pongas en module.exports lo pueden usar los otros archivos\nmodule.exports = { saludar };\n",
+  'LEEME.md': '# Mi proyecto\n\nAcá podés escribir notas. Los archivos .py y .js se corren con ▶ Probar.\nUn programa en Python también puede leer y escribir archivos de texto de esta carpeta con open().\n'
+};
+let P = null;
+try { P = JSON.parse(localStorage.getItem(PK) || 'null'); } catch (e) {}
+if (!P || typeof P.files !== 'object') {
+  // la primera vez: arranca con un ejemplo, y si ya habías escrito algo en el Editor libre, va en main.py / main.js
+  const files = {...EJEMPLO};
+  if (S.codes['py:libre:e'] && S.codes['py:libre:e'] !== inicio(null, 'py')) files['main.py'] = S.codes['py:libre:e'];
+  if (S.codes['js:libre:e'] && S.codes['js:libre:e'] !== inicio(null, 'js')) files['main.js'] = S.codes['js:libre:e'];
+  const primero = S.lang === 'js' ? 'main.js' : 'main.py';
+  P = {files, dirs: [], abiertos: [primero], activo: primero, cerradas: [], sel: ''};
+}
+for (const k of ['dirs', 'abiertos', 'cerradas']) if (!Array.isArray(P[k])) P[k] = [];
+let REAL = null;  // carpeta de la compu abierta: {raiz, app (el proyecto de la app guardado mientras tanto)}
+const guardarP = () => {
+  if (REAL) return;
+  try { localStorage.setItem(PK, JSON.stringify(P)); }
+  catch (e) { estado.textContent = 'No hay más lugar para guardar en este dispositivo. Bajá el proyecto como .zip y borrá archivos que no uses.'; }
+};
+const todasCarpetas = () => {
+  const s = new Set(P.dirs);
+  for (const f of Object.keys(P.files)) { let d = padre(f); while (d) { s.add(d); d = padre(d); } }
+  return [...s];
+};
+const existe = p => p in P.files || todasCarpetas().includes(p);
+function nombreValido(p){
+  p = String(p || '').trim().replace(/\\/g, '/').replace(/\/+/g, '/').replace(/^\/|\/$/g, '');
+  if (!p) return [null, 'Falta el nombre.'];
+  if (p.split('/').some(x => !x || x === '.' || x === '..')) return [null, 'El nombre no puede tener partes vacías ni "..".'];
+  if (/[:*?"<>|]/.test(p)) return [null, 'El nombre no puede tener estos signos: : * ? " < > |'];
+  return [p, ''];
+}
+
+// --- la carpeta de la compu (Chrome y Edge en computadora) ---
+let colaReal = Promise.resolve(), tReal = {};
+const enReal = fn => { if (!REAL) return; colaReal = colaReal.then(fn).catch(e => { estado.textContent = 'No pude guardar en la carpeta de la compu: ' + (e.message || e); }); };
+async function dirReal(ruta, crear){ let d = REAL.raiz; for (const x of ruta ? ruta.split('/') : []) d = await d.getDirectoryHandle(x, {create: crear}); return d; }
+async function escribirReal(ruta, txt){
+  const d = await dirReal(padre(ruta), true), h = await d.getFileHandle(base(ruta), {create: true});
+  const w = await h.createWritable(); await w.write(txt); await w.close();
+}
+async function borrarReal(ruta){ const d = await dirReal(padre(ruta), false); await d.removeEntry(base(ruta), {recursive: true}); }
+const SALTEAR = new Set(['.git', 'node_modules', '__pycache__', '.venv', 'venv', '.idea', '.vscode']);
+async function leerReal(d, pre, files, dirs, cuenta){
+  for await (const [n, h] of d.entries()) {
+    if (cuenta.n >= 400) { cuenta.cortado = true; return; }
+    const p = pre ? pre + '/' + n : n;
+    if (h.kind === 'directory') { if (SALTEAR.has(n)) continue; dirs.push(p); await leerReal(h, p, files, dirs, cuenta); }
+    else {
+      const f = await h.getFile();
+      if (f.size > 300000) { cuenta.salteados++; continue; }
+      try { files[p] = new TextDecoder('utf-8', {fatal: true}).decode(await f.arrayBuffer()); cuenta.n++; } catch (e) { cuenta.salteados++; }
+    }
+  }
+}
+async function abrirReal(){
+  let raiz;
+  try { raiz = await showDirectoryPicker({mode: 'readwrite'}); } catch (e) { return; }
+  estado.textContent = 'Leyendo la carpeta…';
+  const files = {}, dirs = [], cuenta = {n: 0, salteados: 0, cortado: false};
+  try { await leerReal(raiz, '', files, dirs, cuenta); } catch (e) { estado.textContent = 'No pude leer la carpeta: ' + (e.message || e); return; }
+  const app = REAL ? REAL.app : P;
+  REAL = {raiz, app};
+  const primero = ['main.py', 'main.js'].find(f => f in files) || Object.keys(files).sort()[0] || '';
+  P = {files, dirs, abiertos: primero ? [primero] : [], activo: primero, cerradas: [], sel: ''};
+  estado.textContent = 'Abrí la carpeta «' + raiz.name + '»: ' + cuenta.n + ' archivos. Lo que cambies se guarda en la compu.'
+    + (cuenta.salteados ? ' Dejé afuera ' + cuenta.salteados + ' que no son de texto o son muy grandes.' : '') + (cuenta.cortado ? ' Abrí solo los primeros 400.' : '');
+  mostrarArchivo();
+}
+function cerrarReal(){ if (!REAL) return; P = REAL.app; REAL = null; estado.textContent = 'Volviste al proyecto guardado en la app.'; mostrarArchivo(); }
+
+// --- cambios en el proyecto: todos pasan por acá, así se guardan en el dispositivo o en la compu ---
+function ponerArchivo(p, txt, escribirYa){
+  P.files[p] = txt; guardarP();
+  if (!REAL) return;
+  clearTimeout(tReal[p]);
+  const hacer = () => enReal(() => escribirReal(p, P.files[p] ?? txt));
+  if (escribirYa) hacer(); else tReal[p] = setTimeout(hacer, 500);
+}
+function nuevoArchivo(enCarpeta){
+  const [r, mal] = nombreValido(prompt('Archivo nuevo ' + (enCarpeta ? 'en la carpeta ' + enCarpeta : 'en la raíz del proyecto') + '. Nombre (por ejemplo utils.py o datos.txt):', ''));
+  const p = r && (enCarpeta ? enCarpeta + '/' + r : r);
+  if (p === null) { if (mal !== 'Falta el nombre.') estado.textContent = mal; return; }
+  if (existe(p)) { estado.textContent = 'Ya hay algo que se llama ' + p + '.'; return; }
+  P.cerradas = P.cerradas.filter(d => !p.startsWith(d + '/'));
+  ponerArchivo(p, '', true); abrir(p);
+}
+function nuevaCarpeta(enCarpeta){
+  const [r, mal] = nombreValido(prompt('Carpeta nueva ' + (enCarpeta ? 'adentro de ' + enCarpeta : 'en la raíz del proyecto') + '. Nombre:', ''));
+  const p = r && (enCarpeta ? enCarpeta + '/' + r : r);
+  if (p === null) { if (mal !== 'Falta el nombre.') estado.textContent = mal; return; }
+  if (existe(p)) { estado.textContent = 'Ya hay algo que se llama ' + p + '.'; return; }
+  P.dirs.push(p); P.sel = p; guardarP(); enReal(() => dirReal(p, true)); pintarArbol();
+}
+function renombrar(de){
+  const esCarpeta = !(de in P.files);
+  const [a, mal] = nombreValido(prompt('Nuevo nombre (podés moverlo a otra carpeta escribiendo carpeta/nombre):', de));
+  if (a === null) { if (mal !== 'Falta el nombre.') estado.textContent = mal; return; }
+  if (a === de) return;
+  if (existe(a)) { estado.textContent = 'Ya hay algo que se llama ' + a + '.'; return; }
+  if (esCarpeta && a.startsWith(de + '/')) { estado.textContent = 'No se puede mover una carpeta adentro de sí misma.'; return; }
+  const cambiar = p => p === de ? a : (p.startsWith(de + '/') ? a + p.slice(de.length) : p);
+  const files = {};
+  for (const [p, t] of Object.entries(P.files)) files[cambiar(p)] = t;
+  const movidos = Object.keys(P.files).filter(p => cambiar(p) !== p);
+  P.files = files; P.dirs = P.dirs.map(cambiar); P.abiertos = P.abiertos.map(cambiar); P.activo = cambiar(P.activo || '');
+  P.cerradas = P.cerradas.map(cambiar); P.sel = cambiar(P.sel || ''); guardarP();
+  if (REAL) {
+    const vacias = P.dirs.filter(d => d === a || d.startsWith(a + '/'));
+    enReal(async () => { for (const p of movidos) await escribirReal(cambiar(p), P.files[cambiar(p)]); for (const d of vacias) await dirReal(d, true); await borrarReal(de); });
+  }
+  mostrarArchivo();
+}
+function borrar(p){
+  const esCarpeta = !(p in P.files);
+  const dentro = Object.keys(P.files).filter(f => f.startsWith(p + '/')).length;
+  const dondeVive = REAL ? ' También se borra de la carpeta de la compu.' : '';
+  if (!confirm(esCarpeta ? '¿Borrar la carpeta ' + p + (dentro ? ' y sus ' + dentro + ' archivos' : '') + '? No se puede deshacer.' + dondeVive : '¿Borrar ' + p + '? No se puede deshacer.' + dondeVive)) return;
+  const fuera = x => x === p || x.startsWith(p + '/');
+  for (const f of Object.keys(P.files)) if (fuera(f)) delete P.files[f];
+  P.dirs = P.dirs.filter(d => !fuera(d)); P.cerradas = P.cerradas.filter(d => !fuera(d));
+  P.abiertos = P.abiertos.filter(f => !fuera(f));
+  if (fuera(P.activo || '')) P.activo = P.abiertos[P.abiertos.length - 1] || '';
+  if (fuera(P.sel || '')) P.sel = '';
+  guardarP(); enReal(() => borrarReal(p)); mostrarArchivo();
+}
+function abrir(p){
+  if (!(p in P.files)) return;
+  if (!P.abiertos.includes(p)) P.abiertos.push(p);
+  P.activo = p; P.sel = padre(p);
+  if (langDe(p) !== 'txt') S.lang = langDe(p);
+  guardarP(); guardar(); mostrarArchivo();
+}
+function cerrarPestana(p){
+  const i = P.abiertos.indexOf(p); if (i < 0) return;
+  P.abiertos.splice(i, 1);
+  if (P.activo === p) P.activo = P.abiertos[Math.min(i, P.abiertos.length - 1)] || '';
+  if (P.activo && langDe(P.activo) !== 'txt') S.lang = langDe(P.activo);
+  guardarP(); guardar(); mostrarArchivo();
+}
+// Los archivos que el programa creó o cambió (por ejemplo con open en Python) vuelven al proyecto
+function traerArchivos(nuevos){
+  let hubo = 0;
+  for (const [p, t] of Object.entries(nuevos)) if (P.files[p] !== t) { ponerArchivo(p, t, true); hubo++; }
+  if (!hubo) return;
+  if (P.activo && nuevos[P.activo] !== undefined && ed.value !== P.files[P.activo]) ed.value = P.files[P.activo];
+  pintarArbol(); agregar('(tu programa creó o cambió ' + hubo + (hubo === 1 ? ' archivo' : ' archivos') + ' del proyecto)', false);
+}
+
+// --- .zip: bajar y subir el proyecto entero ---
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = b => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+function hacerZip(files, dirs){
+  const enc = new TextEncoder(), partes = [], central = []; let off = 0;
+  const entradas = [...dirs.map(d => [d + '/', null]), ...Object.entries(files)];
+  for (const [nombre, txt] of entradas) {
+    const n = enc.encode(nombre), datos = txt === null ? new Uint8Array(0) : enc.encode(txt), crc = crc32(datos);
+    const loc = new DataView(new ArrayBuffer(30));
+    loc.setUint32(0, 0x04034b50, true); loc.setUint16(4, 20, true); loc.setUint16(6, 0x0800, true); loc.setUint16(8, 0, true);
+    loc.setUint16(10, 0, true); loc.setUint16(12, 0x21, true); loc.setUint32(14, crc, true); loc.setUint32(18, datos.length, true);
+    loc.setUint32(22, datos.length, true); loc.setUint16(26, n.length, true); loc.setUint16(28, 0, true);
+    partes.push(new Uint8Array(loc.buffer), n, datos);
+    const cen = new DataView(new ArrayBuffer(46));
+    cen.setUint32(0, 0x02014b50, true); cen.setUint16(4, 20, true); cen.setUint16(6, 20, true); cen.setUint16(8, 0x0800, true);
+    cen.setUint16(10, 0, true); cen.setUint16(12, 0, true); cen.setUint16(14, 0x21, true); cen.setUint32(16, crc, true);
+    cen.setUint32(20, datos.length, true); cen.setUint32(24, datos.length, true); cen.setUint16(28, n.length, true);
+    cen.setUint32(38, txt === null ? 0x10 : 0, true); cen.setUint32(42, off, true);
+    central.push(new Uint8Array(cen.buffer), n);
+    off += 30 + n.length + datos.length;
+  }
+  const tamC = central.reduce((s, x) => s + x.length, 0), fin = new DataView(new ArrayBuffer(22));
+  fin.setUint32(0, 0x06054b50, true); fin.setUint16(8, entradas.length, true); fin.setUint16(10, entradas.length, true);
+  fin.setUint32(12, tamC, true); fin.setUint32(16, off, true);
+  return new Blob([...partes, ...central, new Uint8Array(fin.buffer)], {type: 'application/zip'});
+}
+async function leerZip(buf){
+  const b = new Uint8Array(buf), v = new DataView(buf), dec = new TextDecoder();
+  let e = -1; for (let i = b.length - 22; i >= Math.max(0, b.length - 65557); i--) if (v.getUint32(i, true) === 0x06054b50) { e = i; break; }
+  if (e < 0) throw new Error('no parece un .zip');
+  const cant = v.getUint16(e + 10, true); let p = v.getUint32(e + 16, true);
+  const files = {}, dirs = []; let salteados = 0;
+  for (let k = 0; k < cant; k++) {
+    if (v.getUint32(p, true) !== 0x02014b50) throw new Error('el .zip está dañado');
+    const metodo = v.getUint16(p + 10, true), tam = v.getUint32(p + 20, true), ln = v.getUint16(p + 28, true);
+    const lx = v.getUint16(p + 30, true), lc = v.getUint16(p + 32, true), loc = v.getUint32(p + 42, true);
+    const nombre = dec.decode(b.subarray(p + 46, p + 46 + ln)).replace(/\\/g, '/');
+    p += 46 + ln + lx + lc;
+    if (/(^|\/)(__MACOSX|\.DS_Store|__pycache__)(\/|$)/.test(nombre)) continue;
+    if (nombre.endsWith('/')) { const [d] = nombreValido(nombre); if (d) dirs.push(d); continue; }
+    const [ruta] = nombreValido(nombre); if (!ruta || tam > 300000) { salteados++; continue; }
+    const ini = loc + 30 + v.getUint16(loc + 26, true) + v.getUint16(loc + 28, true), crudo = b.subarray(ini, ini + tam);
+    let datos;
+    if (metodo === 0) datos = crudo;
+    else if (metodo === 8 && typeof DecompressionStream !== 'undefined') datos = new Uint8Array(await new Response(new Blob([crudo]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+    else { salteados++; continue; }
+    try { files[ruta] = new TextDecoder('utf-8', {fatal: true}).decode(datos); } catch (x) { salteados++; }
+  }
+  // si todo vino adentro de una sola carpeta (pasa al comprimir una carpeta), se saca ese nivel
+  const tops = new Set([...Object.keys(files), ...dirs].map(x => x.split('/')[0]));
+  if (tops.size === 1 && !Object.keys(files).some(f => !f.includes('/'))) {
+    const t = [...tops][0] + '/', sacar = x => x.startsWith(t) ? x.slice(t.length) : '';
+    const f2 = {}; for (const [k, x] of Object.entries(files)) f2[sacar(k)] = x;
+    return {files: f2, dirs: dirs.map(sacar).filter(Boolean), salteados, carpeta: t.slice(0, -1)};
+  }
+  return {files, dirs, salteados, carpeta: ''};
+}
+async function bajarZip(){
+  const nombre = (REAL ? REAL.raiz.name : 'mi-proyecto') + '.zip';
+  const blob = hacerZip(P.files, todasCarpetas().filter(d => !Object.keys(P.files).some(f => f.startsWith(d + '/'))));
+  const f = new File([blob], nombre, {type: 'application/zip'});
+  // en el celu, el menú de compartir deja guardarlo en Archivos o mandarlo
+  if (matchMedia('(pointer: coarse)').matches && navigator.canShare && navigator.canShare({files: [f]})) {
+    try { await navigator.share({files: [f]}); return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nombre;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+  estado.textContent = 'Bajé ' + nombre + ' con ' + Object.keys(P.files).length + ' archivos.';
+}
+async function subir(lista){
+  const archivos = [...lista]; if (!archivos.length) return;
+  const zip = archivos.find(f => /\.zip$/i.test(f.name));
+  if (zip) {
+    let r; try { r = await leerZip(await zip.arrayBuffer()); } catch (e) { estado.textContent = 'No pude abrir ' + zip.name + ': ' + e.message + '.'; return; }
+    const n = Object.keys(r.files).length;
+    if (!n) { estado.textContent = 'El .zip no tiene archivos de texto para abrir.'; return; }
+    if (!confirm('¿Reemplazar el proyecto actual por los ' + n + ' archivos de ' + zip.name + '? Lo que tenés ahora se pierde, salvo que antes lo bajes como .zip.')) return;
+    if (REAL) { estado.textContent = 'Para subir un .zip, primero volvé al proyecto de la app.'; return; }
+    const primero = ['main.py', 'main.js'].find(f => f in r.files) || Object.keys(r.files).sort()[0];
+    P = {files: r.files, dirs: r.dirs, abiertos: [primero], activo: primero, cerradas: [], sel: ''};
+    guardarP(); mostrarArchivo();
+    estado.textContent = 'Abrí ' + zip.name + ': ' + n + ' archivos.' + (r.salteados ? ' Dejé afuera ' + r.salteados + ' que no son de texto o son muy grandes.' : '');
+    return;
+  }
+  // archivos sueltos: se suman a la carpeta elegida
+  let n = 0, malos = 0, ultimo = '';
+  for (const f of archivos) {
+    if (f.size > 300000) { malos++; continue; }
+    let t; try { t = new TextDecoder('utf-8', {fatal: true}).decode(await f.arrayBuffer()); } catch (e) { malos++; continue; }
+    const [p] = nombreValido((P.sel ? P.sel + '/' : '') + f.name); if (!p) { malos++; continue; }
+    ponerArchivo(p, t, true); n++; ultimo = p;
+  }
+  if (ultimo) abrir(ultimo);
+  estado.textContent = 'Sumé ' + n + (n === 1 ? ' archivo' : ' archivos') + '.' + (malos ? ' ' + malos + ' no son de texto o son muy grandes.' : '');
+}
+
+// --- dibujar el explorador y las pestañas ---
+let menuDe = null;
+function pintarArbol(){
+  const files = Object.keys(P.files), dirs = todasCarpetas(), cerradas = new Set(P.cerradas);
+  const hijos = d => {
+    const pre = d ? d + '/' : '';
+    const ds = dirs.filter(x => x.startsWith(pre) && !x.slice(pre.length).includes('/')).sort((a, b) => a.localeCompare(b));
+    const fs = files.filter(x => x.startsWith(pre) && !x.slice(pre.length).includes('/')).sort((a, b) => a.localeCompare(b));
+    return [...ds.map(x => [x, 'd']), ...fs.map(x => [x, 'f'])];
+  };
+  const fila = ([p, t], nivel) => {
+    const abierta = t === 'd' && !cerradas.has(p);
+    const marca = t === 'd' ? `<span class="car" aria-hidden="true">${abierta ? '▾' : '▸'}</span>` : `<i class="dot" data-ext="${esc(extDe(p))}" aria-hidden="true"></i>`;
+    const cls = 'fila' + (p === P.activo ? ' activa' : '') + (t === 'd' && p === P.sel ? ' sel' : '');
+    let h = `<div class="${cls}" style="--n:${nivel}" role="treeitem"${t === 'd' ? ` aria-expanded="${abierta}"` : ''}>`
+      + `<button type="button" class="nom" data-p="${esc(p)}" data-t="${t}" title="${esc(p)}">${marca}<span>${esc(base(p))}</span></button>`
+      + `<button type="button" class="mas" data-p="${esc(p)}" aria-label="Opciones de ${esc(base(p))}">⋯</button></div>`;
+    if (menuDe === p) h += `<div class="menu" style="--n:${nivel}">`
+      + (t === 'd' ? `<button type="button" class="btn chico" data-acc="nArch" data-p="${esc(p)}">+ Archivo acá</button><button type="button" class="btn chico" data-acc="nCarp" data-p="${esc(p)}">+ Carpeta acá</button>` : '')
+      + `<button type="button" class="btn chico" data-acc="ren" data-p="${esc(p)}">Renombrar o mover</button><button type="button" class="btn chico peligro" data-acc="borrar" data-p="${esc(p)}">Borrar</button></div>`;
+    if (abierta) h += `<div role="group">${hijos(p).map(x => fila(x, nivel + 1)).join('')}</div>`;
+    return h;
+  };
+  const raiz = REAL ? REAL.raiz.name : 'mi-proyecto';
+  $('arbol').innerHTML = `<div class="fila raiz${P.sel ? '' : ' sel'}" style="--n:0"><button type="button" class="nom" data-p="" data-t="r"><span class="car" aria-hidden="true">▾</span><span>${esc(raiz)}</span></button></div>`
+    + (files.length || dirs.length ? hijos('').map(x => fila(x, 1)).join('') : '<p class="vacio">No hay archivos. Tocá «+ Archivo».</p>');
+  $('expTit').textContent = 'Explorador · ' + files.length + (files.length === 1 ? ' archivo' : ' archivos');
+  $('expNota').textContent = REAL ? 'Carpeta de la compu: lo que cambies se guarda ahí.' : 'Guardado en este dispositivo. Anda sin señal.';
+  $('abrirReal').hidden = !('showDirectoryPicker' in window);
+  $('cerrarReal').hidden = !REAL; $('subir').disabled = false;
+}
+function pintarTabs(){
+  if (!PROY()) {
+    const ej = EJ[S.idx], nom = (ej ? ej.n : 'libre') + (S.lang === 'py' ? '.py' : '.js');
+    $('tabs').innerHTML = `<span class="tab activa"><i class="dot" data-ext="${S.lang}" aria-hidden="true"></i><span id="archivo">${esc(nom)}</span></span>`;
+    $('cmd').textContent = (S.lang === 'py' ? 'python ' : 'node ') + nom;
+    return;
+  }
+  $('tabs').innerHTML = P.abiertos.map(p => `<span class="tab${p === P.activo ? ' activa' : ''}"><button type="button" class="tabn" data-p="${esc(p)}" title="${esc(p)}"><i class="dot" data-ext="${esc(extDe(p))}" aria-hidden="true"></i><span>${esc(base(p))}</span></button>`
+    + `<button type="button" class="tabx" data-p="${esc(p)}" aria-label="Cerrar ${esc(base(p))}">×</button></span>`).join('')
+    || '<span class="tab vacia">Abrí un archivo del explorador</span>';
+  const l = LANG();
+  $('cmd').textContent = !P.activo ? '' : l === 'py' ? 'python ' + P.activo : l === 'js' ? 'node ' + P.activo : 'cat ' + P.activo;
+}
+// muestra el archivo activo del proyecto en el editor (sin borrar la consola)
+function mostrarArchivo(){
+  if (!PROY()) return;
+  const hay = !!P.activo && P.activo in P.files;
+  if (!hay) P.activo = '';
+  $('ed').closest('.mesa').classList.toggle('sinArchivo', !hay);
+  ed.value = hay ? P.files[P.activo] : '';
+  hist = []; marcar();
+  document.body.classList.toggle('js', LANG() === 'js');
+  $('lpy').setAttribute('aria-pressed', LANG() === 'py'); $('ljs').setAttribute('aria-pressed', LANG() === 'js');
+  $('stLang').textContent = {py: WEB ? 'Python 3.12' : 'Python', js: 'JavaScript', txt: 'Texto'}[LANG()];
+  $('probar').disabled = !hay || LANG() === 'txt';
+  $('pasos').hidden = !(WEB && LANG() === 'py'); cerrarPasos();
+  pintarTabs(); pintarArbol();
+  if (LANG() === 'py' && !pyCargado) precargar();
+}
+// en el Editor libre, los botones de Python y JavaScript abren el primer archivo de ese lenguaje (o crean main.py / main.js)
+function irALenguaje(l){
+  const ext = '.' + l, ya = P.abiertos.find(p => p.endsWith(ext)) || Object.keys(P.files).sort((a, b) => (b === 'main' + ext) - (a === 'main' + ext) || a.localeCompare(b)).find(p => p.endsWith(ext));
+  if (ya) return abrir(ya);
+  ponerArchivo('main' + ext, inicio(null, l), true); abrir('main' + ext);
+}
+$('arbol').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const p = b.dataset.p;
+  if (b.classList.contains('mas')) { menuDe = menuDe === p ? null : p; pintarArbol(); return; }
+  if (b.dataset.acc) {
+    menuDe = null;
+    ({nArch: nuevoArchivo, nCarp: nuevaCarpeta, ren: renombrar, borrar})[b.dataset.acc](p);
+    pintarArbol(); return;
+  }
+  if (b.dataset.t === 'f') { menuDe = null; abrir(p); }
+  else if (b.dataset.t === 'd') {
+    P.sel = p; P.cerradas = P.cerradas.includes(p) ? P.cerradas.filter(x => x !== p) : [...P.cerradas, p];
+    guardarP(); pintarArbol();
+  } else { P.sel = ''; guardarP(); pintarArbol(); }
+});
+$('tabs').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || !PROY()) return;
+  if (b.classList.contains('tabx')) cerrarPestana(b.dataset.p); else abrir(b.dataset.p);
+});
+$('nArch').addEventListener('click', () => nuevoArchivo(P.sel));
+$('nCarp').addEventListener('click', () => nuevaCarpeta(P.sel));
+$('bajar').addEventListener('click', bajarZip);
+$('subir').addEventListener('click', () => $('archivoIn').click());
+$('archivoIn').addEventListener('change', e => { subir(e.target.files).finally(() => { e.target.value = ''; }); });
+$('abrirReal').addEventListener('click', abrirReal);
+$('cerrarReal').addEventListener('click', cerrarReal);
+$('expTog').addEventListener('click', () => { const v = $('expCuerpo').hidden; $('expCuerpo').hidden = !v; $('expTog').setAttribute('aria-expanded', v); });
+
+// para las pruebas automáticas de la página
+window.tallerProyecto = {hacerZip, leerZip, subir, traerArchivos};
 
 // ---------- pintar ----------
 function pintarSel(){
@@ -576,8 +1060,6 @@ function pintar(){
   document.body.classList.toggle('js', S.lang === 'js');
   $('lpy').setAttribute('aria-pressed', S.lang === 'py'); $('ljs').setAttribute('aria-pressed', S.lang === 'js');
   $('tit').textContent = ej ? (S.idx + 1) + '. ' + ej.t : (S.nivel === 'e' ? 'Editor libre' : 'Modo libre');
-  const archivo = (ej ? ej.n : (S.nivel === 'e' ? 'main' : 'libre')) + (S.lang === 'py' ? '.py' : '.js');
-  $('archivo').textContent = archivo; $('cmd').textContent = (S.lang === 'py' ? 'python ' : 'node ') + archivo;
   $('stLang').textContent = S.lang === 'py' ? (WEB ? 'Python 3.12' : 'Python') : 'JavaScript';
   $('stNiv').textContent = {b: 'Principiante', i: 'Intermedio', a: 'Avanzado', x: 'Experto', e: 'Editor libre'}[S.nivel || 'b'];
   if (ej) {
@@ -598,14 +1080,15 @@ function pintar(){
     const cuerpo = SOL[S.lang][ej.n].split('\n').map(l => (S.lang === 'py' ? '    ' : '  ') + l).join('\n');
     $('sol').textContent = (S.lang === 'py' ? `def ${ej.n}(${ej.p.join(', ')}):\n${cuerpo}\n` : `function ${camel(ej.n)}(${ej.p.join(', ')}) {\n${cuerpo}\n}\n`) + muestra(ej, S.lang);
   }
-  ed.value = S.codes[clave()] ?? inicio(ej, S.lang);
-  hist = []; marcar();
+  if (!PROY()) { ed.value = S.codes[clave()] ?? inicio(ej, S.lang); hist = []; marcar(); }
   $('gana').innerHTML = ''; estado.textContent = '';
   out.textContent = 'Todavía no corriste nada.'; $('prBox').hidden = true;
   $('reset').textContent = 'Empezar de nuevo'; armado = false;
   pintarSel(); pintarCasos(null);
   $('pasos').hidden = !(WEB && S.lang === 'py'); cerrarPasos();
-  if (S.lang === 'py' && !pyCargado) precargar();
+  if (S.lang === 'py' && !pyCargado && !PROY()) precargar();
+  $('exp').hidden = !PROY(); $('reset').hidden = PROY(); $('ed').closest('.mesa').classList.remove('sinArchivo');
+  if (PROY()) mostrarArchivo(); else { pintarTabs(); if (!corriendo) $('probar').disabled = false; }
 }
 function ir(i){ S.idx = i; guardar(); pintar(); }
 const red = () => { $('stRed').textContent = navigator.onLine ? '● en línea' : '○ sin conexión'; $('stRed').className = navigator.onLine ? '' : 'mal'; };
@@ -674,7 +1157,8 @@ async function correrPy(soloCargar){
   } finally { pyOcupado = false; $('probar').disabled = false; }
 }
 function correr(soloCargar){
-  const lang = S.lang, ej = EJ[S.idx];
+  const lang = LANG(), ej = EJ[S.idx];
+  if (lang === 'txt') { if (!soloCargar) estado.textContent = 'Este archivo no se corre. Abrí un archivo .py o .js para probarlo.'; return; }
   if (lang === 'py' && !WEB) return correrPy(soloCargar);
   if (corriendo) return;
   if (!W[lang]) nuevoW(lang);
@@ -690,6 +1174,7 @@ function correr(soloCargar){
       clearTimeout(timer);
       timer = setTimeout(() => { terminar(); nuevoW(lang); if (lang === 'py') { pyCargado = false; } estado.textContent = ''; agregar('Se cortó: tardó más de 5 segundos. ¿Hay un bucle que nunca termina?', true); }, 5000);
     } else if (t === 'out') { hubo = true; agregar(d, false); }
+    else if (t === 'archivos') { if (PROY() && !REAL === !correrReal) traerArchivos(d); }
     else if (t === 'err') { hubo = true; agregar(d, true); estado.textContent = 'Hay un error: leelo abajo, dice la línea.'; pintarCasos(null); }
     else if (t === 'nofn') { agregar('No encontré la función ' + d + '. Fijate que el nombre esté bien escrito.', true); estado.textContent = 'Falta la función.'; }
     else if (t === 'res') {
@@ -705,7 +1190,9 @@ function correr(soloCargar){
       if (!ej && estado.textContent === 'Corriendo…') estado.textContent = 'Listo.';
     }
   };
-  w.postMessage({lang, code: soloCargar ? 'pass' : ed.value, fn: !soloCargar && ej ? fname(ej, lang) : '', tests: ej ? ej.c : []});
+  const conProy = PROY() && !soloCargar, correrReal = !!REAL;
+  w.postMessage({lang, code: soloCargar ? 'pass' : ed.value, fn: !soloCargar && ej ? fname(ej, lang) : '', tests: ej ? ej.c : [],
+    files: conProy ? P.files : null, main: conProy ? P.activo : ''});
 }
 function devuelto(ej, res){
   $('prBox').hidden = false;
@@ -799,8 +1286,8 @@ $('pp').addEventListener('keydown', e => { if (e.target.id === 'ppR') return; if
 // si cambiás el código, el paso a paso viejo ya no vale
 ed.addEventListener('input', () => { if (PP) { cerrarPasos(); estado.textContent = 'Cambiaste el código: tocá Paso a paso de nuevo.'; } });
 $('niv').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.nivel = b.dataset.n; S.idx = S.nivel === 'e' ? LIBRE : 0; guardar(); pintar(); });
-$('lpy').addEventListener('click', () => { S.lang = 'py'; guardar(); pintar(); });
-$('ljs').addEventListener('click', () => { S.lang = 'js'; guardar(); pintar(); });
+$('lpy').addEventListener('click', () => { if (PROY()) return irALenguaje('py'); S.lang = 'py'; guardar(); pintar(); });
+$('ljs').addEventListener('click', () => { if (PROY()) return irALenguaje('js'); S.lang = 'js'; guardar(); pintar(); });
 $('sel').addEventListener('change', e => ir(+e.target.value));
 $('ant').addEventListener('click', () => ir(S.idx <= 0 ? (S.idx === 0 ? LIBRE : EJ.length - 1) : S.idx - 1));
 $('sig').addEventListener('click', () => ir(S.idx === LIBRE ? 0 : (S.idx + 1 < EJ.length ? S.idx + 1 : LIBRE)));
@@ -844,7 +1331,7 @@ const PALABRAS = {
   js: 'function return if else for while of in const let true false null undefined console log length push pop toLowerCase toUpperCase replaceAll split join includes reverse Math max min abs round String Number Array break continue new class'
 };
 function usarCM(){
-  const modo = () => S.lang === 'py' ? 'python' : 'javascript', sang = () => S.lang === 'py' ? 4 : 2;
+  const modo = () => ({py: 'python', js: 'javascript'})[LANG()] || null, sang = () => LANG() === 'js' ? 2 : 4;
   const div = document.createElement('div'); div.id = 'cmw';
   ed.after(div); ed.closest('.mesa').classList.add('cm');
   const cm = CodeMirror(div, {value: ed.value, mode: modo(), lineNumbers: true, indentUnit: sang(), tabSize: sang(), indentWithTabs: false, matchBrackets: true, autoCloseBrackets: true, lineWrapping: false, inputStyle: 'contenteditable', spellcheck: false, autocorrect: false, autocapitalize: false, viewportMargin: Infinity,
@@ -893,7 +1380,7 @@ function usarCM(){
     let ini = cur.ch; while (ini && /\w/.test(linea[ini - 1])) ini--;
     const pref = linea.slice(ini, cur.ch); if (pref.length < 2) return null;
     const propias = c.getValue().match(/[A-Za-z_]\w{2,}/g) || [];
-    const lista = [...new Set([...PALABRAS[S.lang].split(' '), ...propias])].filter(w => w.startsWith(pref) && w !== pref).sort().slice(0, 8);
+    const lista = [...new Set([...(PALABRAS[LANG()] || '').split(' '), ...propias])].filter(w => w.startsWith(pref) && w !== pref).sort().slice(0, 8);
     return lista.length ? {list: lista, from: CodeMirror.Pos(cur.line, ini), to: cur} : null;
   }
   cm.on('inputRead', (c, ch) => { if (/\w/.test(ch.text.join(''))) c.showHint({hint: sugerir, completeSingle: false}); });
@@ -905,7 +1392,7 @@ function usarCM(){
   colorear(); cm.refresh();
 }
 function usarMonaco(){
-  const idioma = () => S.lang === 'py' ? 'python' : 'javascript';
+  const idioma = () => ({py: 'python', js: 'javascript'})[LANG()] || ({json: 'json', html: 'html', css: 'css', md: 'markdown'})[extDe(P.activo || '')] || 'plaintext';
   const div = document.createElement('div'); div.id = 'mon';
   ed.after(div); ed.closest('.mesa').classList.add('monaco');
   const model = monaco.editor.createModel(ed.value, idioma());
@@ -918,7 +1405,7 @@ function usarMonaco(){
     value: {get: () => model.getValue(), set: v => {
       if (v === model.getValue()) return;
       poniendo = true; model.setValue(v); poniendo = false;
-      monaco.editor.setModelLanguage(model, idioma()); m.updateOptions({tabSize: S.lang === 'py' ? 4 : 2});
+      monaco.editor.setModelLanguage(model, idioma()); m.updateOptions({tabSize: LANG() === 'js' ? 2 : 4});
       monaco.editor.setModelMarkers(model, 'taller', []);
     }},
     selectionStart: {get: () => off(m.getSelection().getStartPosition())},
