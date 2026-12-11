@@ -84,7 +84,7 @@ textarea#ed:focus{outline:none}
 .CodeMirror-hints{background:#252b35;border:1px solid #3a4250;font:16px "JetBrains Mono",monospace;z-index:50}
 .CodeMirror-hint{color:#e6e9ee;padding:8px 12px}
 li.CodeMirror-hint-active{background:#2f6fe0;color:#fff}
-.acc{display:flex;flex-wrap:wrap;gap:8px;padding:10px;background:#1b2029;border-top:1px solid #2a303a}
+.acc{display:flex;flex-wrap:wrap;gap:8px;padding:8px 10px;background:#1b2029;border-top:1px solid #2a303a;border-bottom:1px solid #2a303a}
 .acc .btn{background:#2a313d;border-color:#2a313d;color:#e6e9ee}
 .acc .pri{background:var(--blue);border-color:var(--blue)}
 .acc .esp{flex:1}
@@ -125,6 +125,12 @@ pre.out form.pide input{flex:1 1 9em;min-width:0;font:16px "JetBrains Mono",mono
 .hintnav button{width:54px;height:54px;border-radius:50%;border:1px solid #3a4250;background:#2a313d;color:#fff;font:700 18px Figtree,sans-serif;box-shadow:0 3px 10px rgba(0,0,0,.45);-webkit-tap-highlight-color:transparent}
 .hintnav button:active{transform:scale(.94)}
 .hintnav .ok{background:#2f6fe0;border-color:#2f6fe0;font-size:16px}
+.hintnav button[hidden]{display:none}
+.hintnav .campo{background:#1f7a4d;border-color:#1f7a4d;font-size:22px}
+.CodeMirror-hint.plantilla b{color:#ffd166;font-weight:700}
+.CodeMirror-hint.plantilla small{color:#9aa3b2;font-size:12px}
+li.CodeMirror-hint-active.plantilla small{color:#e6e9ee}
+#cmw .cm-campo{background:rgba(255,209,102,.18);border-bottom:1px dashed #ffd166}
 .como{font-size:15px;color:var(--mute)}
 .uso{margin-top:12px}
 .uso ol{margin:8px 0 0;padding-left:20px}
@@ -204,11 +210,23 @@ body.js .dot{background:#f1e05a}
 .term-h .cmd::before{content:"$ ";color:var(--ok)}
 .salida .term-h+pre,.salida .term-h+ul{margin-top:0;border-radius:0 0 8px 8px}
 pre.out{background:var(--slate);border-color:var(--edge)}
-pre.cons#out{max-height:var(--alto-cons,260px)}
-.tira{flex:none;align-self:center;width:56px;height:22px;margin:-4px 0;border-radius:11px;background:#2a313d;cursor:ns-resize;touch-action:none;display:grid;place-items:center;-webkit-user-select:none;user-select:none}
-.tira::before{content:"";width:28px;height:4px;border-radius:2px;background:#8a93a3}
-.tira:focus-visible{outline:3px solid var(--blue)}
-.tira.tirando{background:var(--blue)}
+.divisor{position:relative;z-index:3;height:14px;background:#151a21;border-top:1px solid #2a303a;cursor:row-resize;touch-action:none;-webkit-user-select:none;user-select:none}
+.divisor[hidden]{display:none}
+.divisor::before{content:"";position:absolute;left:0;right:0;top:3px;height:4px;border-top:2px solid #4f5869;border-bottom:2px solid #4f5869}
+.divisor::after{content:"";position:absolute;left:0;right:0;top:-10px;bottom:-10px}
+.divisor:hover::before,.divisor:focus-visible::before,.divisor.tirando::before{border-color:#2f6fe0}
+.divisor:focus-visible{outline:none}
+@media(pointer:coarse){.divisor{height:22px}.divisor::before{top:7px;height:5px}}
+.panel-cons .term-h{margin:0;border:0;border-radius:0}
+.panel-cons pre.cons#out{height:var(--alto-cons,clamp(120px,24svh,280px));max-height:none;margin:0;border:0;border-radius:0}
+.comp-h{display:flex;gap:8px;align-items:center;padding:4px 8px;background:#1b2029;font:600 12px var(--mono,monospace);color:#9aa3b2}
+.comp-h select{flex:1;min-width:0;font:14px "JetBrains Mono",monospace;background:#252b35;color:#e6e9ee;border:1px solid #3a4250;border-radius:6px;padding:4px 6px}
+#compEd{height:var(--alto-comp,clamp(140px,26svh,360px))}
+#compEd .CodeMirror,#compEd textarea{height:100%}
+#compEd textarea{display:block;width:100%;border:0;resize:none;background:#12161c;color:#c9d1d9;font:15px/1.5 "JetBrains Mono",monospace;padding:10px 12px;white-space:pre}
+#compEd .CodeMirror{background:#12161c;color:#d4d4d4;font:15px/1.5 "JetBrains Mono",ui-monospace,monospace}
+#compEd .CodeMirror-gutters{background:#161b22;border-right:1px solid #2a303a}
+#compEd .CodeMirror-linenumber{color:#6b7380}
 pre.cons{background:var(--slate)}
 .pr{border:1px solid var(--edge);border-top:0;padding:0 12px;border-radius:0 0 8px 8px;background:var(--slate)}
 .casos li{border-bottom-color:var(--edge);font-family:var(--mono);font-size:13px}
@@ -330,16 +348,27 @@ pre.cons{background:var(--slate)}
   <section aria-label="Editor">
     <div class="mesa">
       <div class="tabs" id="tabs"><span class="tab activa"><i class="dot" aria-hidden="true"></i><span id="archivo">main.py</span></span></div>
-      <div class="sym" id="sym"></div>
-      <textarea id="ed" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Tu código"></textarea>
       <div class="acc">
         <button class="btn pri" id="probar">▶ Probar</button>
         <button class="btn" id="pasos" hidden>👣 Paso a paso</button>
         <button class="btn" id="deshacer" aria-label="Deshacer">↶</button>
         <button class="btn" id="rehacer" aria-label="Rehacer">↷</button>
+        <button class="btn" id="compBtn" aria-label="Comparar con otro código" title="Ver otro código abajo para comparar">⇅</button>
         <span class="esp"></span>
         <button class="btn" id="copiar">Copiar</button>
         <button class="btn" id="reset">Empezar de nuevo</button>
+      </div>
+      <div class="sym" id="sym"></div>
+      <textarea id="ed" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Tu código"></textarea>
+      <div class="divisor" id="divComp" role="separator" aria-orientation="horizontal" tabindex="0" aria-label="Línea para arrastrar: cambia el tamaño de tu código y del de abajo" hidden></div>
+      <div class="comp" id="comp" hidden>
+        <div class="comp-h"><span>Abajo:</span><select id="compSel" aria-label="Qué código ver abajo"></select><button type="button" class="btn chico" id="compX" aria-label="Cerrar la comparación">✕</button></div>
+        <div id="compEd"></div>
+      </div>
+      <div class="divisor" id="divCons" role="separator" aria-orientation="horizontal" tabindex="0" aria-label="Línea para arrastrar: cambia el tamaño de la consola"></div>
+      <div class="panel-cons">
+        <div class="term-h"><span>Consola</span><span class="cmd" id="cmd"></span></div>
+        <pre class="out cons" id="out">Todavía no corriste nada.</pre>
       </div>
       <div class="stbar" aria-label="Estado"><span id="stLang"></span><span id="stNiv"></span><span id="stPr"></span><span class="esp"></span><span id="stRed"></span></div>
     </div>
@@ -360,8 +389,6 @@ pre.cons{background:var(--slate)}
       <pre class="out cons" id="ppOut"></pre>
     </div>
     <div class="salida">
-      <div class="term-h"><span>Consola</span><span class="cmd" id="cmd"></span><span class="tira" id="tira" role="separator" aria-orientation="horizontal" tabindex="0" aria-label="Tamaño de la consola: arrastrá hacia arriba para agrandarla y hacia abajo para achicarla" title="Arrastrá para cambiar el tamaño (doble toque: vuelve al de siempre)"></span></div>
-      <pre class="out cons" id="out">Todavía no corriste nada.</pre>
       <div id="prBox" hidden><div class="term-h"><span>Pruebas automáticas</span></div><ul class="casos pr" id="pr"></ul></div>
     </div>
     <p class="nota">Tu código se guarda solo en este navegador. Python tarda un momento en cargar la primera vez. Si un bucle no termina, se corta a los 5 segundos. Si tu programa usa <code>input()</code> (o <code>prompt()</code> en JavaScript), la pregunta aparece en la consola para que la respondas.</p>
@@ -1389,31 +1416,73 @@ $('reset').addEventListener('click', () => {
 
 $('usarSol').addEventListener('click', () => { ed.value = $('sol').textContent; cambio(); marcar(); ed.scrollIntoView({block: 'center'}); correr(false); });
 $('copSol').addEventListener('click', async () => { try { await navigator.clipboard.writeText($('sol').textContent); $('copSol').textContent = 'Copiada'; } catch (e) { $('copSol').textContent = 'No pude copiar'; } setTimeout(() => { $('copSol').textContent = 'Copiar'; }, 2000); });
-// ---------- tamaño del editor y de la consola: se arrastra la manija de la consola ----------
-(() => {
-  const raiz = document.documentElement.style, t = $('tira'), CLAVE = 'taller-tamanos-v1';
+// ---------- líneas dobles para arrastrar: cambian el alto del editor, del código de abajo y de la consola ----------
+const TAMANOS = (() => {
+  const raiz = document.documentElement.style, CLAVE = 'taller-tamanos-v2';
+  const altoDe = el => el ? el.getBoundingClientRect().height : 0;
   const editor = () => document.querySelector('#cmw .CodeMirror') || $('mon') || $('ed');
+  const partes = {ed: {v: '--alto-ed', el: editor}, comp: {v: '--alto-comp', el: () => $('compEd')}, cons: {v: '--alto-cons', el: () => $('out')}};
+  const refrescar = () => { if (ed.refrescar) ed.refrescar(); if (ed.refrescarComp) ed.refrescarComp(); };
   const lim = (v, a, b) => Math.max(a, Math.min(b, Math.round(v)));
-  const poner = (e, c) => { raiz.setProperty('--alto-ed', e + 'px'); raiz.setProperty('--alto-cons', c + 'px'); if (ed.refrescar) ed.refrescar(); };
-  const guardarT = (e, c) => { try { localStorage.setItem(CLAVE, JSON.stringify({e, c})); } catch (x) {} };
-  try { const g = JSON.parse(localStorage.getItem(CLAVE) || 'null'); if (g && g.e > 0 && g.c > 0) poner(g.e, g.c); } catch (x) {}
-  let ini = null, ultimo = null;
-  const mover = dy => {
-    const alto = window.innerHeight, e = lim(ini.e + dy, 120, alto * 0.85), c = lim(ini.c - (e - ini.e), 80, alto * 0.85);
-    ultimo = {e, c}; poner(e, c);
+  let guardado = {};
+  try { guardado = JSON.parse(localStorage.getItem(CLAVE) || '{}') || {}; } catch (x) {}
+  for (const [k, p] of Object.entries(partes)) if (guardado[k] > 0) raiz.setProperty(p.v, guardado[k] + 'px');
+  // cada línea separa lo de arriba (a) de lo de abajo (b): lo que crece uno, lo achica el otro
+  function linea(div, arriba, abajo){
+    let ini = null;
+    const mover = dy => {
+      const max = window.innerHeight * 0.85, a = lim(ini.a + dy, 90, max), b = lim(ini.b - (a - ini.a), 70, max);
+      raiz.setProperty(partes[ini.ka].v, a + 'px'); raiz.setProperty(partes[ini.kb].v, b + 'px');
+      guardado[ini.ka] = a; guardado[ini.kb] = b; refrescar();
+    };
+    const empezar = y => { const ka = arriba(), kb = abajo; ini = {y, ka, kb, a: altoDe(partes[ka].el()), b: altoDe(partes[kb].el())}; };
+    const terminar = () => { if (!ini) return; ini = null; div.classList.remove('tirando'); try { localStorage.setItem(CLAVE, JSON.stringify(guardado)); } catch (x) {} };
+    div.addEventListener('pointerdown', ev => { ev.preventDefault(); try { div.setPointerCapture(ev.pointerId); } catch (x) {} div.classList.add('tirando'); empezar(ev.clientY); });
+    div.addEventListener('pointermove', ev => { if (ini) mover(ev.clientY - ini.y); });
+    div.addEventListener('pointerup', terminar); div.addEventListener('pointercancel', terminar);
+    div.addEventListener('keydown', ev => { const d = {ArrowUp: -24, ArrowDown: 24}[ev.key]; if (!d) return; ev.preventDefault(); empezar(0); mover(d); terminar(); });
+    div.addEventListener('dblclick', () => { for (const k of [arriba(), abajo]) { raiz.removeProperty(partes[k].v); delete guardado[k]; } refrescar(); try { localStorage.setItem(CLAVE, JSON.stringify(guardado)); } catch (x) {} });
+  }
+  linea($('divComp'), () => 'ed', 'comp');
+  linea($('divCons'), () => $('comp').hidden ? 'ed' : 'comp', 'cons');
+  return {refrescar};
+})();
+
+// ---------- comparar: otro código abajo del tuyo, para mirar mientras escribís ----------
+const COMP = (() => {
+  let ta = null;
+  const opciones = () => {
+    if (PROY()) return Object.keys(P.files).filter(p => p !== P.activo).sort().map(p => ({id: 'f:' + p, nombre: p, lang: langDe(p), texto: () => P.files[p] ?? ''}));
+    const ej = EJ[S.idx], otro = S.lang === 'py' ? 'js' : 'py', nomOtro = otro === 'py' ? 'Python' : 'JavaScript', r = [];
+    if (ej) {
+      r.push({id: 'sol', nombre: 'La solución', lang: S.lang, texto: () => $('sol').textContent});
+      r.push({id: 'otro', nombre: 'Tu código en ' + nomOtro, lang: otro, texto: () => S.codes[claveDe(ej, otro)] || (otro === 'py' ? '# ' : '// ') + 'Todavía no hiciste este ejercicio en ' + nomOtro + '.'});
+    } else r.push({id: 'otro', nombre: 'Tu código en ' + nomOtro, lang: otro, texto: () => S.codes[otro + ':libre:' + (S.nivel || 'b')] || ''});
+    return r;
   };
-  t.addEventListener('pointerdown', ev => {
-    ev.preventDefault(); t.setPointerCapture && t.setPointerCapture(ev.pointerId); t.classList.add('tirando');
-    ini = {y: ev.clientY, e: editor().getBoundingClientRect().height, c: parseFloat(getComputedStyle($('out')).maxHeight) || 260};
-  });
-  t.addEventListener('pointermove', ev => { if (ini) mover(ev.clientY - ini.y); });
-  const soltar = () => { if (!ini) return; ini = null; t.classList.remove('tirando'); if (ultimo) guardarT(ultimo.e, ultimo.c); };
-  t.addEventListener('pointerup', soltar); t.addEventListener('pointercancel', soltar);
-  t.addEventListener('keydown', ev => {
-    const d = {ArrowUp: -24, ArrowDown: 24}[ev.key]; if (!d) return; ev.preventDefault();
-    ini = {y: 0, e: editor().getBoundingClientRect().height, c: parseFloat(getComputedStyle($('out')).maxHeight) || 260}; mover(d); soltar();
-  });
-  t.addEventListener('dblclick', () => { raiz.removeProperty('--alto-ed'); raiz.removeProperty('--alto-cons'); if (ed.refrescar) ed.refrescar(); try { localStorage.removeItem(CLAVE); } catch (x) {} });
+  const poner = (texto, lang) => {
+    if (ed.ponerComp) return ed.ponerComp(texto, lang);
+    if (!ta) { ta = document.createElement('textarea'); ta.readOnly = true; ta.spellcheck = false; ta.setAttribute('aria-label', 'Código para comparar (solo lectura)'); $('compEd').appendChild(ta); }
+    ta.value = texto;
+  };
+  function mostrar(){
+    if ($('comp').hidden) return;
+    const ops = opciones(), antes = $('compSel').value;
+    $('compSel').innerHTML = ops.map(o => '<option value="' + esc(o.id) + '">' + esc(o.nombre) + '</option>').join('') || '<option value="">(no hay otro archivo)</option>';
+    if (ops.some(o => o.id === antes)) $('compSel').value = antes;
+    const o = ops.find(x => x.id === $('compSel').value);
+    poner(o ? o.texto() : '', o ? o.lang : LANG());
+  }
+  function abrir(si){
+    $('comp').hidden = $('divComp').hidden = !si; $('compBtn').classList.toggle('pri', si);
+    if (si) mostrar(); TAMANOS.refrescar();
+  }
+  $('compBtn').addEventListener('click', () => abrir($('comp').hidden));
+  $('compX').addEventListener('click', () => abrir(false));
+  $('compSel').addEventListener('change', mostrar);
+  // al cambiar de ejercicio, de lenguaje o de archivo, lo de abajo se actualiza
+  document.addEventListener('click', e => { if (!e.target.closest('#comp')) setTimeout(mostrar, 0); });
+  return {mostrar, abrir};
 })();
 try {
   const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -1445,6 +1514,51 @@ function cargarCM(){
   js('codemirror.min.js').then(() => Promise.all(['mode/python/python.min.js', 'mode/javascript/javascript.min.js', 'addon/hint/show-hint.min.js', 'addon/edit/matchbrackets.min.js', 'addon/edit/closebrackets.min.js'].map(js)))
     .then(() => { try { usarCM(); } catch (e) { console.warn('CodeMirror no arrancó', e); } }, () => {});
 }
+// Plantillas: al elegirlas se escribe todo y el cursor queda en el primer lugar para completar.
+// ${texto} es un lugar para completar (sale elegido, así lo reemplazás escribiendo). \t es una sangría.
+const PLANTILLAS = {
+  py: [
+    ['def', 'función', 'def ${nombre}(${datos}):\n\t${pass}'],
+    ['if', 'si pasa algo', 'if ${condición}:\n\t${pass}'],
+    ['elif', 'si no, si pasa otra cosa', 'elif ${condición}:\n\t${pass}'],
+    ['else', 'si no', 'else:\n\t${pass}'],
+    ['for', 'recorrer una lista', 'for ${x} in ${lista}:\n\t${print(x)}'],
+    ['for', 'repetir n veces', 'for ${i} in range(${10}):\n\t${print(i)}'],
+    ['while', 'mientras pase algo', 'while ${condición}:\n\t${pass}'],
+    ['class', 'clase', 'class ${Nombre}:\n\tdef __init__(self, ${dato}):\n\t\tself.dato = dato\n\t\t${}'],
+    ['try', 'probar y atrapar el error', 'try:\n\t${pass}\nexcept ${ValueError} as e:\n\t${print("Hubo un error:", e)}'],
+    ['with', 'leer un archivo', 'with open(${"datos.txt"}) as f:\n\t${texto = f.read()}'],
+    ['input', 'preguntar algo', '${nombre} = input(${"¿Cómo te llamás? "})'],
+    ['print', 'mostrar', 'print(${})'],
+    ['return', 'devolver', 'return ${}']
+  ],
+  js: [
+    ['function', 'función', 'function ${nombre}(${datos}) {\n\t${}\n}'],
+    ['if', 'si pasa algo', 'if (${condición}) {\n\t${}\n}'],
+    ['else', 'si no', 'else {\n\t${}\n}'],
+    ['for', 'repetir n veces', 'for (let i = 0; i < ${10}; i++) {\n\t${}\n}'],
+    ['for', 'recorrer una lista', 'for (const ${x} of ${lista}) {\n\t${}\n}'],
+    ['while', 'mientras pase algo', 'while (${condición}) {\n\t${}\n}'],
+    ['const', 'función flecha', 'const ${nombre} = (${datos}) => {\n\t${}\n};'],
+    ['class', 'clase', 'class ${Nombre} {\n\tconstructor(${dato}) {\n\t\tthis.dato = dato;${}\n\t}\n}'],
+    ['try', 'probar y atrapar el error', 'try {\n\t${}\n} catch (e) {\n\t${console.log("Hubo un error:", e.message);}\n}'],
+    ['prompt', 'preguntar algo', 'const ${nombre} = prompt(${"¿Cómo te llamás? "});'],
+    ['console', 'mostrar', 'console.log(${});'],
+    ['log', 'mostrar', 'console.log(${});'],
+    ['return', 'devolver', 'return ${};']
+  ]
+};
+// Arma el texto de una plantilla con la sangría de la línea donde se escribe.
+// Devuelve el texto y dónde queda cada lugar para completar (desde el principio del texto).
+function armarPlantilla(modelo, sangria, base){
+  let txt = '', campos = [], i = 0;
+  const m = modelo.replace(/\t/g, sangria).replace(/\n/g, '\n' + base);
+  while (i < m.length) {
+    if (m[i] === '$' && m[i + 1] === '{') { const f = m.indexOf('}', i); const dentro = m.slice(i + 2, f); campos.push([txt.length, txt.length + dentro.length]); txt += dentro; i = f + 1; }
+    else txt += m[i++];
+  }
+  return {txt, campos};
+}
 const PALABRAS = {
   py: 'def return if elif else for while in not and or True False None print len range str int float list append lower upper replace split join sum max min abs round sorted break continue import from as class pass lambda input enumerate items keys values',
   js: 'function return if else for while of in const let true false null undefined console log length push pop toLowerCase toUpperCase replaceAll split join includes reverse Math max min abs round String Number Array break continue new class'
@@ -1462,7 +1576,7 @@ function usarCM(){
     value: {get: () => cm.getValue(), set: v => {
       cm.setOption('mode', modo()); cm.setOption('indentUnit', sang()); cm.setOption('tabSize', sang());
       if (v === cm.getValue()) return;
-      poniendo = true; cm.setValue(v); cm.clearHistory(); poniendo = false; sacarError(); colorear();
+      poniendo = true; cm.setValue(v); cm.clearHistory(); poniendo = false; sacarError(); colorear(); if (ed.soltarCampos) ed.soltarCampos();
     }},
     selectionStart: {get: () => off(cm.getCursor('from'))},
     selectionEnd: {get: () => off(cm.getCursor('to'))}
@@ -1471,6 +1585,14 @@ function usarCM(){
   ed.setRangeText = (t, a, b) => cm.replaceRange(t, pos(a), pos(b));
   ed.focus = () => cm.focus();
   ed.refrescar = () => requestAnimationFrame(() => cm.refresh());
+  let cm2 = null;
+  ed.ponerComp = (texto, lang) => {
+    if (!cm2) cm2 = CodeMirror($('compEd'), {value: '', readOnly: true, lineNumbers: true, lineWrapping: false, inputStyle: 'contenteditable', spellcheck: false, autocorrect: false, autocapitalize: false, tabSize: 4});
+    cm2.setOption('mode', ({py: 'python', js: 'javascript'})[lang] || null);
+    if (cm2.getValue() !== texto) cm2.setValue(texto);
+    requestAnimationFrame(() => cm2.refresh());
+  };
+  ed.refrescarComp = () => cm2 && requestAnimationFrame(() => cm2.refresh());
   ed.select = () => { cm.execCommand('selectAll'); cm.focus(); };
   ed.scrollIntoView = o => div.scrollIntoView(o);
   ed.marcarError = linea => { sacarError(); if (linea < 1 || linea > cm.lineCount()) return; errLinea = cm.addLineClass(linea - 1, 'background', 'cm-linea-error'); cm.scrollIntoView({line: linea - 1, ch: 0}, 60); };
@@ -1500,7 +1622,13 @@ function usarCM(){
     let ini = cur.ch; while (ini && /\w/.test(linea[ini - 1])) ini--;
     const pref = linea.slice(ini, cur.ch); if (pref.length < 2) return null;
     const propias = c.getValue().match(/[A-Za-z_]\w{2,}/g) || [];
-    const lista = [...new Set([...(PALABRAS[LANG()] || '').split(' '), ...propias])].filter(w => w.startsWith(pref) && w !== pref).sort().slice(0, 8);
+    const plantillas = (PLANTILLAS[LANG()] || []).filter(p => p[0].startsWith(pref)).slice(0, 4).map(([clave, que, modelo]) => ({
+      text: clave, displayText: clave + ' … ' + que, className: 'plantilla',
+      render: (el) => { const a = document.createElement('b'); a.textContent = clave; const b = document.createElement('small'); b.textContent = '  plantilla: ' + que; el.append(a, b); },
+      hint: (c2, data) => ponerPlantilla(modelo, data.from, data.to)
+    }));
+    const palabras = [...new Set([...(PALABRAS[LANG()] || '').split(' '), ...propias])].filter(w => w.startsWith(pref) && w !== pref && !plantillas.some(p => p.text === w)).sort();
+    const lista = [...plantillas, ...palabras].slice(0, 9);
     if (!lista.length) return null;
     const res = {list: lista, from: CodeMirror.Pos(cur.line, ini), to: cur};
     // los botones ▲ OK ▼ se ven solo mientras la lista de sugerencias está en pantalla
@@ -1509,10 +1637,35 @@ function usarCM(){
     CodeMirror.on(res, 'close', () => mostrar(false));
     return res;
   }
+  // plantillas: escribe todo y elige el primer lugar para completar; ⇥ (o Tab) va al siguiente
+  let campos = [], campoI = 0;
+  const soltarCampos = () => { campos.forEach(m => m.clear()); campos = []; campoI = 0; botonCampo(); };
+  function irCampo(i){
+    while (i < campos.length && !campos[i].find()) i++;
+    if (i >= campos.length) { const ult = campos.length && campos[campos.length - 1].find(); soltarCampos(); if (ult) cm.setCursor(ult.to); return false; }
+    campoI = i; const r = campos[i].find(); cm.setSelection(r.from, r.to); cm.focus(); botonCampo(); return true;
+  }
+  function ponerPlantilla(modelo, desde, hasta){
+    soltarCampos();
+    const base = (cm.getLine(desde.line).match(/^\s*/) || [''])[0];
+    const {txt, campos: cs} = armarPlantilla(modelo, ' '.repeat(sang()), base);
+    cm.operation(() => {
+      cm.replaceRange(txt, desde, hasta, 'complete');
+      const o = cm.indexFromPos(desde);
+      campos = cs.map(([a, b]) => cm.markText(cm.posFromIndex(o + a), cm.posFromIndex(o + b), {className: 'cm-campo', inclusiveLeft: true, inclusiveRight: true, clearWhenEmpty: false}));
+    });
+    if (campos.length) irCampo(0); else cm.setCursor(cm.posFromIndex(cm.indexFromPos(desde) + txt.length));
+  }
+  ed.soltarCampos = soltarCampos;
+  ed.ponerPlantilla = (modelo) => { const c = cm.getCursor(); ponerPlantilla(modelo, c, c); };
+  cm.setOption('extraKeys', Object.assign({}, cm.getOption('extraKeys'), {
+    Tab: c => { if (campos.length) { irCampo(campoI + 1); return; } c.replaceSelection(' '.repeat(sang())); },
+    Esc: () => soltarCampos()
+  }));
   cm.on('inputRead', (c, ch) => { if (/\w/.test(ch.text.join(''))) c.showHint({hint: sugerir, completeSingle: false}); });
   // En el celu no hay Tab ni flechas: mientras hay sugerencias, aparecen ▲ OK ▼ abajo a la derecha
   const nav = document.createElement('div'); nav.className = 'hintnav'; nav.id = 'hintnav'; nav.hidden = true;
-  nav.innerHTML = '<button type="button" data-h="-1" aria-label="Sugerencia de arriba">▲</button><button type="button" class="ok" data-h="ok" aria-label="Usar la sugerencia">OK</button><button type="button" data-h="1" aria-label="Sugerencia de abajo">▼</button>';
+  nav.innerHTML = '<button type="button" data-h="-1" aria-label="Sugerencia de arriba">▲</button><button type="button" class="ok" data-h="ok" aria-label="Usar la sugerencia">OK</button><button type="button" data-h="1" aria-label="Sugerencia de abajo">▼</button><button type="button" class="campo" data-h="campo" aria-label="Ir al siguiente lugar para completar">⇥</button>';
   document.body.appendChild(nav);
   const widget = () => cm.state.completionActive && cm.state.completionActive.widget;
   const ubicar = () => {
@@ -1521,13 +1674,24 @@ function usarCM(){
     const alto = vv ? vv.offsetTop + vv.height : window.innerHeight, der = vv ? Math.max(0, window.innerWidth - vv.offsetLeft - vv.width) : 0;
     nav.style.top = Math.max(8, alto - h - 16) + 'px'; nav.style.right = (12 + der) + 'px';
   };
-  const mostrar = si => { if (nav.hidden === !si) return; nav.hidden = !si; ubicar(); };
+  let enLista = false;
+  const pintarNav = () => {
+    const hayCampo = campos.length > 0;
+    nav.querySelectorAll('[data-h="-1"],[data-h="ok"],[data-h="1"]').forEach(b => b.hidden = !enLista);
+    nav.querySelector('[data-h="campo"]').hidden = enLista || !hayCampo;
+    const ver = enLista || hayCampo;
+    if (nav.hidden === !ver) { if (ver) ubicar(); return; }
+    nav.hidden = !ver; ubicar();
+  };
+  const mostrar = si => { enLista = si; pintarNav(); };
+  function botonCampo(){ pintarNav(); }
   cm.on('endCompletion', () => mostrar(false));
   if (window.visualViewport) { visualViewport.addEventListener('resize', ubicar); visualViewport.addEventListener('scroll', ubicar); }
   // pointerdown + preventDefault: el editor no pierde el foco y el teclado no se cierra
   nav.addEventListener('pointerdown', e => {
     e.preventDefault();
     const b = e.target.closest('button'), w = widget(); if (!b) return;
+    if (b.dataset.h === 'campo') { irCampo(campoI + 1); return; }
     if (!w) { mostrar(false); return; }
     if (b.dataset.h === 'ok') w.pick(); else w.changeActive(w.selectedHint + Number(b.dataset.h));
   });
@@ -1565,6 +1729,13 @@ function usarMonaco(){
   ed.setRangeText = (t, a, b) => { const p = pos(a), q = pos(b); m.executeEdits('taller', [{range: new monaco.Range(p.lineNumber, p.column, q.lineNumber, q.column), text: t, forceMoveMarkers: true}]); };
   ed.focus = () => m.focus();
   ed.select = () => { m.setSelection(model.getFullModelRange()); m.focus(); };
+  let m2 = null;
+  ed.ponerComp = (texto, lang) => {
+    const id = ({py: 'python', js: 'javascript'})[lang] || 'plaintext';
+    if (!m2) m2 = monaco.editor.create($('compEd'), {value: '', language: id, theme: 'vs-dark', readOnly: true, automaticLayout: true, fontSize: 14, fontFamily: '"JetBrains Mono", ui-monospace, monospace', minimap: {enabled: false}, scrollBeyondLastLine: false});
+    monaco.editor.setModelLanguage(m2.getModel(), id);
+    if (m2.getValue() !== texto) m2.setValue(texto);
+  };
   ed.scrollIntoView = o => div.scrollIntoView(o);
   ed.marcarError = (linea, msj) => {
     if (linea < 1 || linea > model.getLineCount()) return;
@@ -1576,6 +1747,16 @@ function usarMonaco(){
   let paso = [];
   ed.marcarPaso = l => { paso = m.deltaDecorations(paso, l ? [{range: new monaco.Range(l, 1, l, 1), options: {isWholeLine: true, className: 'monaco-paso'}}] : []); if (l) m.revealLineInCenterIfOutsideViewport(l); };
   m.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => $('probar').click());
+  for (const [lang, id] of [['py', 'python'], ['js', 'javascript']]) monaco.languages.registerCompletionItemProvider(id, {
+    provideCompletionItems: (mod, p) => {
+      const w = mod.getWordUntilPosition(p), range = new monaco.Range(p.lineNumber, w.startColumn, p.lineNumber, w.endColumn);
+      return {suggestions: PLANTILLAS[lang].map(([clave, que, modelo], k) => {
+        let n = 0; const snip = modelo.replace(/\$\{([^}]*)\}/g, (_, t) => '${' + (++n) + (t ? ':' + t : '') + '}');
+        return {label: {label: clave, description: 'plantilla: ' + que}, kind: monaco.languages.CompletionItemKind.Snippet, insertText: snip,
+          insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet, range, sortText: '0' + k, documentation: modelo.replace(/\$\{([^}]*)\}/g, '$1').replace(/\t/g, '    ')};
+      })};
+    }
+  });
   // al cambiar de lenguaje o de ejercicio, pintar() pone ed.value: ajusta el idioma ahí. Por si el texto es igual, también acá:
   document.addEventListener('click', () => setTimeout(() => { if (model.getLanguageId() !== idioma()) monaco.editor.setModelLanguage(model, idioma()); }, 0));
   $('sym').hidden = true;

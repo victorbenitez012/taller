@@ -1,7 +1,7 @@
 // Service worker de Taller de código: guarda la página, el editor del celu y Python
 // para que la app se pueda instalar y ande sin señal.
 // armar-web.py completa VERSION, PYV, CM y FUENTES al copiarlo a web/.
-const VERSION = '7367e31d57';
+const VERSION = 'a1c7de95e7';
 const PYV = '0.26.4';
 const CM = 'https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/';
 const FUENTES = 'https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&family=JetBrains+Mono:wght@400;600&display=swap';
@@ -67,7 +67,8 @@ async function redPrimero(req){
   const cache = await caches.open(PROPIO);
   const guardado = () => cache.match(req, {ignoreSearch: true})
     .then(r => r || (req.mode === 'navigate' ? cache.match('./') : undefined));
-  const red = fetch(req).then(r => {
+  // no-cache: pregunta siempre si hay versión nueva, así un cambio se ve apenas se publica
+  const red = fetch(req.url, {cache: 'no-cache', credentials: 'same-origin'}).then(r => {
     if (r.ok && new URL(req.url).origin === location.origin) cache.put(req, r.clone()).catch(() => {});
     return r;
   });
