@@ -1,7 +1,7 @@
 // Service worker de Taller de código: guarda la página, el editor del celu y Python
 // para que la app se pueda instalar y ande sin señal.
 // armar-web.py completa VERSION, PYV, CM y FUENTES al copiarlo a web/.
-const VERSION = '6b99b790f9';
+const VERSION = 'e8222d2584';
 const PYV = '0.26.4';
 const CM = 'https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/';
 const FUENTES = 'https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&family=JetBrains+Mono:wght@400;600&display=swap';
@@ -18,7 +18,8 @@ const PY = 'https://cdn.jsdelivr.net/pyodide/v' + PYV + '/full/';
 const EXTERNOS = [
   ...['codemirror.min.css', 'addon/hint/show-hint.min.css', 'codemirror.min.js', 'mode/python/python.min.js',
       'mode/javascript/javascript.min.js', 'addon/hint/show-hint.min.js', 'addon/edit/matchbrackets.min.js',
-      'addon/edit/closebrackets.min.js'].map(u => CM + u),
+      'addon/edit/closebrackets.min.js', 'addon/fold/foldgutter.min.css',
+      'addon/fold/foldcode.min.js', 'addon/fold/foldgutter.min.js', 'addon/fold/indent-fold.min.js', 'addon/fold/brace-fold.min.js'].map(u => CM + u),
   ...['pyodide.js', 'pyodide.asm.js', 'pyodide.asm.wasm', 'python_stdlib.zip', 'pyodide-lock.json'].map(u => PY + u),
   FUENTES
 ];
