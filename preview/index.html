@@ -2313,7 +2313,9 @@ function usarCM(){
   };
   const alCursor = () => { const c = cm.getCursor(); cm.scrollIntoView(c, Math.round(cm.getScrollInfo().clientHeight / 3)); destellar(c.line); pedirVer(); };
   for (const b of [irB, finB]) { b.addEventListener('pointerdown', e => e.preventDefault()); b.addEventListener('contextmenu', e => e.preventDefault()); }
-  irB.addEventListener('click', alCursor);
+  // tocar «cursor» vuelve a la línea, la marca y deja el cursor titilando ahí, listo para seguir escribiendo
+  // (el foco se pide en el toque mismo, así el iPhone abre el teclado)
+  irB.addEventListener('click', () => { abrirTeclado(); pedirVer(); });
   finB.addEventListener('click', alFinal);
   ed.irAlFinal = alFinal; ed.irAlCursor = alCursor; ed.verIr = verIr;
 
