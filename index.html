@@ -5570,7 +5570,23 @@ function usarMonaco(){
 }
 </script>
 <p style="text-align:center;margin:24px 0 32px;font-size:14px">Hecho por <a href="https://victorbenitez012.github.io/">Victor Benitez</a><span id="visitas" data-no-tr></span></p>
-<script>if (location.hostname.endsWith("github.io") && !location.pathname.includes("/preview/")) document.getElementById("visitas").innerHTML = ' · <img src="https://hits.sh/victorbenitez012.github.io/taller.svg?label=visitas&view=today-total" alt="visitas" height="20" style="vertical-align:middle">';</script>
+<script>/* No contar mis visitas: abrir una vez con ?yo=1 (se desmarca con ?yo=0). La marca vale para TODAS las páginas de victorbenitez012.github.io (mismo origen). */
+window.noContar = (() => {
+  const K = "no-contar-visitas", u = new URL(location.href), yo = u.searchParams.get("yo");
+  let mio = false;
+  try { if (yo === "1") localStorage.setItem(K, "1"); if (yo === "0") localStorage.removeItem(K); mio = localStorage.getItem(K) === "1"; } catch (_) {}
+  if (yo === "1" || yo === "0") {
+    u.searchParams.delete("yo"); history.replaceState(history.state, "", u);   // si comparte el link, no marca a otro
+    const aviso = () => { const a = document.createElement("div"); a.setAttribute("role", "status");
+      a.textContent = mio ? "✅ Listo: tus visitas desde este navegador no se cuentan (en todas tus páginas de github.io)."
+        : yo === "1" ? "⚠️ Este navegador no deja guardar la marca (¿modo privado?)." : "Este navegador vuelve a contarse.";
+      a.style.cssText = "position:fixed;left:16px;right:16px;top:90px;z-index:99999;max-width:420px;margin:auto;padding:14px 16px;border-radius:10px;background:#2b2b2b;color:#fff;font:600 16px/1.35 system-ui,sans-serif;text-align:center;box-shadow:0 4px 20px rgba(0,0,0,.35)";
+      document.body.append(a); setTimeout(() => a.remove(), 6000); };
+    document.body ? aviso() : addEventListener("DOMContentLoaded", aviso);
+  }
+  return mio || yo === "1" || !!navigator.webdriver;
+})();</script>
+<script>if (location.hostname.endsWith("github.io") && !location.pathname.includes("/preview/") && !window.noContar) document.getElementById("visitas").innerHTML = ' · <img src="https://hits.sh/victorbenitez012.github.io/taller.svg?label=visitas&view=today-total" alt="visitas" height="20" style="vertical-align:middle">';</script>
 <script>if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(e => console.warn("Sin modo offline:", e)));</script>
 </body>
 </html>
