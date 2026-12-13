@@ -138,6 +138,9 @@ pre.cons .expl b{color:#ffb347}
 pre.cons .err.orig{font-size:.82em;opacity:.75}
 pre.out form.pide{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:4px 0;white-space:normal}
 pre.out form.pide .pmsg{white-space:pre-wrap}
+pre.out form.repl{flex-wrap:nowrap;gap:0;margin:2px 0}
+pre.out form.repl .pmsg{color:#7ee787}
+pre.out form.repl input{background:transparent;border:0;border-radius:0;padding:2px 0;outline:none}
 pre.out form.pide input{flex:1 1 9em;min-width:0;font:16px "JetBrains Mono",monospace;color:#e6e9ee;background:#1a1f27;border:1px solid #2f6fe0;border-radius:8px;padding:8px 10px}
 .gana{display:flex;flex-wrap:wrap;align-items:center;gap:10px;background:color-mix(in srgb,var(--ok) 14%,transparent);border:1px solid color-mix(in srgb,var(--ok) 45%,transparent);border-radius:12px;padding:12px 14px;margin-top:12px;font-weight:600}
 .gana span{flex:1}
@@ -923,6 +926,13 @@ if (S.v === 2) {
 // ---------- worker que corre el código ----------
 const WSRC = `
 let py = null, cargando = null;
+// Consola interactiva: lo último que corrió en Python queda acá, así >>> ve sus variables.
+let ULT = null;
+const REPL = \`
+import codeop
+_c = codeop.compile_command(_SRC, '<consola>', 'single')
+'mas' if _c is None else (exec(_c, _G), 'ok')[1]
+\`;
 const send = (t, d) => postMessage({t, d});
 // input() y prompt(): el programa se corre de nuevo con las respuestas que ya dio la persona.
 // Si falta una, se corta ahí, se avisa con 'pide' y la página muestra dónde escribirla.
@@ -1132,6 +1142,38 @@ onmessage = async ev => {
     } catch (x) { send('err', limpiarError(x.message || x)); }
     send('fin'); return;
   }
+  if (ev.data.modo === 'repl') {
+    const linea = ev.data.linea;
+    pide = null; VIVO = ev.data.vivo || null;
+    if (lang === 'js') {
+      send('listo');
+      const log = (...a) => send('out', a.map(x => typeof x === 'string' ? x : ver(x)).join(' ') + '\\n');
+      self.prompt = (m = '') => { if (VIVO) { const r = self._tallerLeer(m == null ? '' : m); if (pide === null) return r; } throw new Error('prompt() acá necesita la página instalada o en línea: probalo con ▶'); };
+      const antes = self.console; self.console = {log, error: log, warn: log, info: log};
+      try {
+        // let y const pasan a var para que la variable siga viva en la línea siguiente
+        const r = (0, eval)(linea.replace(/^(\\s*)(let|const)\\s/gm, '$1var '));
+        if (r !== undefined) send('out', (typeof r === 'function' ? 'ƒ ' + (r.name || '') + '()' : ver(r)) + '\\n');
+      } catch (x) {
+        if (x instanceof SyntaxError && /end of (input|script)|unterminated|Unexpected EOF/i.test(x.message)) send('mas');
+        else send('err', x.name + ': ' + x.message);
+      } finally { self.console = antes; }
+    } else {
+      try {
+        const p = await cargarPy(); send('listo');
+        p.setStdout({batched: s => { if (pide === null) send('out', s + '\\n'); }});
+        p.setStderr({batched: s => { if (pide === null) send('out', s + '\\n'); }});
+        if (!ULT) { ULT = p.globals.get('dict')(); ULT.set('__name__', '__main__'); }
+        const en = p.globals.get('dict')(); en.set('_E', '[]'); en.set('_S', -1); en.set('_V', !!VIVO);
+        p.runPython(ENTRADA, {globals: en});
+        const rn = p.globals.get('dict')(); rn.set('_SRC', linea); rn.set('_G', ULT);
+        if (p.runPython(REPL, {globals: rn}) === 'mas') send('mas');
+      } catch (x) {
+        if (pide === null) { const l = String(x.message || x).trim().split('\\n'); send('err', l[l.length - 1]); }
+      }
+    }
+    send('fin'); return;
+  }
   try {
     if (lang === 'js') {
       send('listo');
@@ -1191,6 +1233,7 @@ onmessage = async ev => {
         ns.set('__file__', '/home/pyodide/proyecto/' + (ev.data.main || 'main.py'));
       }
       ns.set('__name__', '__main__');
+      ULT = ns;
       let fallo = false;
       try { await p.runPythonAsync(code, {globals: ns}); }
       catch (x) { if (pide === null) send('err', limpiarError(x.message)); fallo = true; }
@@ -2434,6 +2477,54 @@ function pedirEntrada(msg){
   out.scrollTop = out.scrollHeight;
   try { i.focus({preventScroll: true}); } catch (e) {}
 }
+// Consola interactiva (>>>): cuando el programa termina, se sigue escribiendo de a una línea,
+// con las variables del programa vivas. Una línea que abre un bloque pide más (...) hasta una línea vacía.
+const PROMPT = {buf: ''};
+const conPrompt = () => LANG() === 'js' || (LANG() === 'py' && WEB);
+function ponerPrompt(foco){
+  if (!conPrompt()) return;
+  const viejo = out.querySelector('form.repl'); if (viejo) viejo.remove();
+  const f = document.createElement('form'); f.className = 'pide repl';
+  f.innerHTML = '<span class="pmsg"></span><input enterkeyhint="send" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Escribí una línea de código y tocá Enter">';
+  const marca = PROMPT.buf ? '... ' : LANG() === 'js' ? '> ' : '>>> ';
+  f.firstChild.textContent = marca;
+  if (textoES(out) === 'Todavía no corriste nada.') out.textContent = '';
+  out.appendChild(f);
+  const i = f.querySelector('input');
+  f.addEventListener('submit', e => {
+    e.preventDefault();
+    const s = document.createElement('span'); s.className = 'prog'; s.textContent = marca + i.value + '\n';
+    f.replaceWith(s); correrLinea(i.value);
+  });
+  out.scrollTop = out.scrollHeight;
+  if (foco) try { i.focus({preventScroll: true}); } catch (e) {}
+}
+function correrLinea(l){
+  const lang = LANG();
+  if (!l.trim() && !PROMPT.buf) return ponerPrompt(true);
+  if (corriendo) return;
+  const src = PROMPT.buf ? PROMPT.buf + '\n' + l : l;
+  if (!W[lang]) nuevoW(lang);
+  corriendo = true; $('probar').disabled = true;
+  const w = W[lang]; let mas = false;
+  ENT = {resp: [], semilla: -1, pide: null, propio: true};
+  const mio = ENT;
+  const terminar = () => { corriendo = false; $('probar').disabled = false; clearTimeout(timer); w.onmessage = null; };
+  const reloj = () => { clearTimeout(timer); timer = setTimeout(() => { terminar(); nuevoW(lang); if (lang === 'py') pyCargado = false; PROMPT.buf = ''; agregar('Se cortó: tardó más de 5 segundos. ¿Hay un bucle que nunca termina? (Las variables de antes se perdieron.)', true); ponerPrompt(true); }, 5000); };
+  w.onmessage = ev => {
+    const {t, d} = ev.data;
+    if (mio.relanzar) { if (t === 'fin') { terminar(); setTimeout(() => correr(false, false, true), 0); } return; }
+    if (t === 'listo') { if (lang === 'py') pyCargado = true; reloj(); }
+    else if (t === 'out') agregar(d, false, true);
+    else if (t === 'err') agregar(d, true);
+    else if (t === 'mas') mas = true;
+    else if (t === 'novivo') { VIVO_OK = false; }
+    else if (t === 'pidevivo') { clearTimeout(timer); $('probar').disabled = false; pedirVivo(d.m, d.id, () => { $('probar').disabled = true; reloj(); }); }
+    else if (t === 'fin') { terminar(); PROMPT.buf = mas ? src : ''; ponerPrompt(true); }
+  };
+  w.postMessage({modo: 'repl', lang, linea: src,
+    vivo: VIVO_OK ? {base: location.href, pre: Date.now().toString(36) + Math.random().toString(36).slice(2, 6)} : null});
+}
 // El programa espera la respuesta en vivo: se escribe en la consola y sigue desde ahí.
 function pedirVivo(msg, id, seguir){
   const f = document.createElement('form'); f.className = 'pide';
@@ -2502,6 +2593,7 @@ function correr(soloCargar, seguir, propio){
       if (ENT.pide !== null) { pedirEntrada(ENT.pide); return; }
       if (!hubo && !out.textContent) out.textContent = '(tu programa no imprimió nada)';
       if (!ej && textoES(estado) === 'Corriendo…') estado.textContent = 'Listo.';
+      PROMPT.buf = ''; ponerPrompt(false);
     }
   };
   const conProy = PROY() && !soloCargar, correrReal = !!REAL;
