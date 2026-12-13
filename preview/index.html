@@ -375,6 +375,7 @@ html.ghAbierto,html.ghAbierto body{overflow:hidden;overscroll-behavior:none}
 .gh-msg{color:var(--mute);font-size:14px;margin:8px 2px;overflow-wrap:anywhere}
 .gh-msg.mal{color:var(--bad)}.gh-msg.bien{color:var(--ok)}
 .gh-msg b{color:var(--ink);font-family:var(--mono);font-weight:600}
+.gh-recf{display:flex;gap:4px}.gh-recf button:first-child{flex:1}.gh-repos .gh-recx{flex:0 0 40px;text-align:center;color:var(--mute,#8b949e)}
 .gh-repos{display:flex;flex-direction:column;gap:4px;margin:6px 0 10px;max-height:40vh;overflow:auto}
 .gh-repos button{min-height:40px;padding:6px 10px;border:1px solid var(--edge);border-radius:8px;background:var(--panel);color:var(--ink);font:14px var(--mono);text-align:left;overflow-wrap:anywhere}
 .gh-cambios{background:var(--panel);border:1px solid var(--edge);border-radius:10px;padding:10px;margin-bottom:12px}
@@ -793,6 +794,7 @@ body:not(.enTarea) .ej.conGuia :is(#casos,#pistaBox,#solBox,.prog){display:none}
       <div id="ghConectar">
         <label class="gh-et" for="ghRepoIn">Abrir un repositorio</label>
         <div class="gh-fila"><input id="ghRepoIn" placeholder="usuario/repositorio o el link" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false"><button type="button" class="btn chico pri" id="ghAbrir">Abrir</button></div>
+        <div id="ghRecBox" hidden><div class="gh-et">Entraste hace poco</div><div class="gh-repos gh-rec" id="ghRec" data-no-tr></div></div>
         <button type="button" class="btn chico" id="ghMisRepos" hidden>Ver mis repositorios</button>
         <div class="gh-repos" id="ghRepos" data-no-tr hidden></div>
       </div>
@@ -805,7 +807,8 @@ body:not(.enTarea) .ej.conGuia :is(#casos,#pistaBox,#solBox,.prog){display:none}
       </div>
       <p class="gh-msg" id="ghMsg" aria-live="polite"></p>
       <details class="gh-token" id="ghTokBox"><summary id="ghTokTit">Repos privados y subir cambios: tu token</summary>
-        <p data-tr>Para ver repos privados y para subir cambios, GitHub pide un <b>token</b>: una llave que creás vos en GitHub. Conviene uno <b>de grano fino</b> (fine-grained), solo para los repositorios que quieras, con el permiso <b>Contents: Read and write</b>.</p>
+        <p data-tr>Para ver repos privados y para subir cambios, GitHub pide un <b>token</b>: una llave que creás vos en GitHub. Conviene uno <b>de grano fino</b> (fine-grained), con el permiso <b>Contents: Read and write</b>.</p>
+        <p data-tr><b>Un solo token sirve para todos tus repos</b>: al crearlo, en «Repository access» elegí <b>All repositories</b> (en vez de uno solo), dale <b>Contents: Read and write</b> y ponele una <b>fecha de vencimiento larga</b> (por ejemplo, un año), así no lo tenés que renovar seguido. Con ese token, «Ver mis repositorios» te muestra todos.</p>
         <p><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">Crear un token en GitHub</a></p>
         <p data-tr>Se guarda solo en este dispositivo y se usa solo para hablar con GitHub. No va en la copia del avance. Lo podés borrar acá cuando quieras, y también en GitHub.</p>
         <div class="gh-fila"><input type="password" id="ghTokIn" placeholder="Pegá el token acá" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false"><button type="button" class="btn chico pri" id="ghTokG">Guardar</button></div>
@@ -2658,6 +2661,7 @@ GHP = (() => {
       abiertas = new Set();
       ponerProyecto(l.files);
       $('ghRepoIn').value = ''; $('ghRepos').hidden = true;
+      recordarRepo(GH.o, GH.r, !!info.private);
       msg(['Abrí', {n: GH.o + '/' + GH.r}, 'en la rama', {n: rama}, '·', {n: Object.keys(l.files).length}, 'archivos.']
         .concat(l.fuera ? ['Dejé afuera', {n: l.fuera}, 'que no son de texto o son muy grandes (en GitHub quedan como están).'] : [])
         .concat(l.cortado ? ['Es grande: abrí solo una parte.'] : []), 'bien');
@@ -2761,13 +2765,30 @@ GHP = (() => {
     P = APP || P; GH = null; APP = null; guardarP(); mostrarArchivo();
     msg(['Volviste al proyecto de la app.']);
   }
+  // Repos a los que entraste (y tu lista de repos), guardados en este dispositivo para volver con un toque. No guardan el token.
+  // (funciones y no const: pintar() las puede llamar antes de llegar a esta línea)
+  function leerL(k){ try { return JSON.parse(localStorage.getItem(k) || '[]'); } catch (e) { return []; } }
+  function guardarL(k, l){ try { localStorage.setItem(k, JSON.stringify(l)); } catch (e) {} }
+  function recordarRepo(o, r, priv){
+    const l = leerL('taller-gh-recientes').filter(x => !(x.o === o && x.r === r));
+    l.unshift({o, r, p: priv}); guardarL('taller-gh-recientes', l.slice(0, 8)); pintarRecientes();
+  }
+  function pintarRecientes(){
+    const l = leerL('taller-gh-recientes');
+    $('ghRecBox').hidden = !l.length;
+    $('ghRec').innerHTML = l.map((x, i) => `<span class="gh-recf"><button type="button" data-o="${esc(x.o)}" data-r="${esc(x.r)}">${x.p ? '🔒 ' : ''}${esc(x.o + '/' + x.r)}</button><button type="button" class="gh-recx" data-i="${i}" aria-label="Sacar ${esc(x.o + '/' + x.r)} de la lista" title="Sacar de la lista">×</button></span>`).join('');
+  }
+  function pintarMios(l){
+    const c = $('ghRepos'); c.hidden = !l.length;
+    c.innerHTML = l.map(x => `<button type="button" data-o="${esc(x.o)}" data-r="${esc(x.r)}">${x.p ? '🔒 ' : ''}${esc(x.o + '/' + x.r)}</button>`).join('');
+  }
   async function misRepos(){
     await conCuidado(async () => {
       msg(['Buscando tus repositorios…']);
-      const l = await api('/user/repos?per_page=100&sort=pushed');
-      const c = $('ghRepos'); c.hidden = false;
-      c.innerHTML = l.length ? l.map(x => `<button type="button" data-o="${esc(x.owner.login)}" data-r="${esc(x.name)}">${x.private ? '🔒 ' : ''}${esc(x.full_name)}</button>`).join('') : '';
-      msg(l.length ? ['Tocá uno para abrirlo.'] : ['El token no tiene acceso a ningún repositorio.']);
+      const ya = leerL('taller-gh-mios'); if (ya.length) pintarMios(ya);   // la lista guardada aparece al toque; después se actualiza
+      const l = (await api('/user/repos?per_page=100&sort=pushed')).map(x => ({o: x.owner.login, r: x.name, p: !!x.private}));
+      guardarL('taller-gh-mios', l); pintarMios(l);
+      msg(l.length ? ['Tocá uno para abrirlo.', {n: l.length}, 'repositorios.'] : ['El token no tiene acceso a ningún repositorio. Si querés todos, creá el token con «All repositories».']);
     });
   }
   async function guardarToken(){
@@ -2814,6 +2835,7 @@ GHP = (() => {
     $('ghVerRamas').hidden = !hay || !!GH.todasRamas;
     $('ghDonde').textContent = hay ? donde() : '';
     $('ghMisRepos').hidden = !tok;
+    pintarRecientes();
     $('ghTokB').hidden = !tok;
     $('ghTokTit').textContent = tok ? 'Tu token: guardado en este dispositivo ✓' : 'Repos privados y subir cambios: tu token';
     for (const b of document.querySelectorAll('#gh button, #gh select')) if (b.id !== 'ghCerrar') b.disabled = ocupado;
@@ -2892,6 +2914,11 @@ GHP = (() => {
   $('ghRepoIn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); abrirDeEntrada(); } });
   $('ghMisRepos').addEventListener('click', misRepos);
   $('ghRepos').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { buscando = false; abrirRepo(b.dataset.o, b.dataset.r, ''); } });
+  $('ghRec').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.classList.contains('gh-recx')) { const l = leerL('taller-gh-recientes'); l.splice(+b.dataset.i, 1); guardarL('taller-gh-recientes', l); pintarRecientes(); return; }
+    buscando = false; abrirRepo(b.dataset.o, b.dataset.r, '');
+  });
   $('ghOtro').addEventListener('click', () => { buscando = true; pintar(); $('ghRepoIn').focus(); });
   $('ghRama').addEventListener('change', e => cambiarRama(e.target.value));
   $('ghNuevaRama').addEventListener('click', nuevaRama);
