@@ -2778,7 +2778,8 @@ function pedirSQL(modo){
 }
 // ---------- IA: preguntale sobre tu código. Con tu clave de Claude (API de Anthropic) o con Ollama en esta compu ----------
 // La clave se guarda solo en este dispositivo, con un nombre que NO empieza con 'taller' para que no viaje en la copia 💾.
-const IA_CLAVE = 'iaClaveTallerCodigo', IA_CFG = 'taller-ia';
+const IA_CLAVE = 'iaClaveTallerCodigo', IA_CLAVE_G = 'iaClaveGeminiTaller', IA_CFG = 'taller-ia';  // las claves NO empiezan con 'taller': no viajan en la copia 💾
+const GEMINI = 'https://generativelanguage.googleapis.com/v1beta/';
 const IA_MODELOS = [
   ['claude-opus-5-5', 'Claude Opus 5.5 (el que mejor explica)', 4, 20],
   ['claude-sonnet-5-5', 'Claude Sonnet 5.5 (rápido)', 2, 10],
@@ -2786,7 +2787,17 @@ const IA_MODELOS = [
 const IA = {charla: [], ocupado: false, panel: null, sdk: null};
 const iaCfg = () => { try { return Object.assign({prov: 'claude', modelo: 'claude-opus-5-5', ollama: 'http://localhost:11434', omodelo: ''}, JSON.parse(localStorage.getItem(IA_CFG) || '{}')); } catch (e) { return {prov: 'claude', modelo: 'claude-opus-5-5', ollama: 'http://localhost:11434', omodelo: ''}; } };
 const iaGuardarCfg = c => { try { localStorage.setItem(IA_CFG, JSON.stringify(c)); } catch (e) {} };
-const iaClave = () => { try { return localStorage.getItem(IA_CLAVE) || ''; } catch (e) { return ''; } };
+const iaClave = (k = IA_CLAVE) => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
+const iaFaltaCfg = c => (c.prov === 'claude' && !iaClave()) || (c.prov === 'ollama' && !c.omodelo) || (c.prov === 'gemini' && (!iaClave(IA_CLAVE_G) || !c.gmodelo));
+// Modelos de Gemini que sirven para charlar; el preferido es un 'flash' estable (rápido y con plan gratis)
+async function modelosGemini(clave){
+  const r = await fetch(GEMINI + 'models?pageSize=200', {headers: {'x-goog-api-key': clave}});
+  if (!r.ok) { const e = new Error(await errorGemini(r)); e.status = r.status; throw e; }
+  const d = await r.json();
+  return (d.models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent') && /gemini/.test(m.name) && !/(image|tts|audio|live|embedding|vision)/.test(m.name)).map(m => m.name.replace(/^models\//, ''));
+}
+const mejorGemini = l => l.find(n => /flash/.test(n) && !/(lite|preview|exp|thinking)/.test(n)) || l.find(n => /flash/.test(n)) || l[0] || '';
+async function errorGemini(r){ try { const j = await r.json(); return (j.error && j.error.message) || ('Gemini respondió ' + r.status); } catch (e) { return 'Gemini respondió ' + r.status; } }
 function armarPanelIA(){
   if (IA.panel) return IA.panel;
   const pn = IA.panel = document.createElement('aside'); pn.id = 'iaPanel'; pn.className = 'sqlp iap'; pn.setAttribute('aria-label', 'Ayuda con IA');
@@ -2813,24 +2824,37 @@ function armarPanelIA(){
 }
 function saludoIA(){
   const c = iaCfg();
-  if ((c.prov === 'claude' && !iaClave()) || (c.prov === 'ollama' && !c.omodelo)) { pintarCfgIA(true); return; }
-  mensajeIA('ia', 'Hola. Preguntame lo que quieras sobre tu código: te mando también el archivo abierto y lo último de la consola, así veo lo mismo que vos.');
+  if (iaFaltaCfg(c)) { pintarCfgIA(true); return; }
+  mensajeIA('ia', 'Hola. Preguntame lo que quieras sobre tu código: te mando también el archivo abierto, la lista de tus archivos y lo último de la consola, así veo lo mismo que vos.');
 }
 function pintarCfgIA(si){
   const box = $('iaCfg'); box.hidden = !si; if (!si) return;
   const c = iaCfg(), clave = iaClave();
-  box.innerHTML = '<label>¿Con qué IA?</label><select id="iaProv"><option value="claude">Claude, con tu clave (anda en el celu)</option><option value="ollama">Ollama en esta compu (gratis, solo en la PC)</option></select>'
+  box.innerHTML = '<label>¿Con qué IA?</label><select id="iaProv"><option value="gemini">Gemini de Google, clave gratis (anda en el celu)</option><option value="claude">Claude, con tu clave paga (anda en el celu)</option><option value="ollama">Ollama en esta compu (gratis, solo en la PC)</option></select>'
     + '<div id="iaCfgClaude"><p>Necesitás una <b>clave de la API de Anthropic</b>. Se paga aparte de claude.ai, solo por lo que uses: una pregunta cuesta centavos. Sacala en <b>console.anthropic.com</b> → API Keys, y ponele un <b>límite de gasto</b>.</p>'
     + '<label>Tu clave (queda guardada solo en este dispositivo)</label><input id="iaClave" type="password" autocomplete="off" placeholder="sk-ant-…">'
     + '<label>Modelo</label><select id="iaModelo">' + IA_MODELOS.map(m => '<option value="' + m[0] + '">' + m[1] + '</option>').join('') + '</select></div>'
+    + '<div id="iaCfgGemini"><p>La clave es <b>gratis</b>: entrá a <b>aistudio.google.com</b> con tu cuenta de Google → <b>Get API key</b> → Crear clave, y pegala acá. Tiene un límite de preguntas por día. En el plan gratis Google puede usar lo que mandás para mejorar sus modelos: no pegues nada privado.</p>'
+    + '<label>Tu clave de Gemini (queda guardada solo en este dispositivo)</label><input id="iaClaveG" type="password" autocomplete="off" placeholder="AIza…">'
+    + '<label>Modelo</label><select id="iaGModelo"><option value="">(se elige solo al guardar)</option></select><div class="fila"><button type="button" class="plegar" id="iaBuscarG">Ver modelos</button></div></div>'
     + '<div id="iaCfgOllama"><p>Ollama tiene que estar abierto en esta compu y aceptar esta página: cerralo y abrilo con <code>OLLAMA_ORIGINS=' + esc(location.origin) + '</code>. Desde el celu no anda (la página es https y la compu no).</p>'
     + '<label>Dirección de Ollama</label><input id="iaOllama"><label>Modelo de Ollama</label><select id="iaOModelo"><option value="">(tocá Buscar modelos)</option></select>'
     + '<div class="fila"><button type="button" class="plegar" id="iaBuscar">Buscar modelos</button></div></div>'
-    + '<div class="fila"><button type="button" class="btn pri" id="iaGuardar">Guardar</button>' + (clave ? '<button type="button" class="plegar" id="iaBorrarClave">Borrar mi clave</button>' : '') + '</div>';
+    + '<div class="fila"><button type="button" class="btn pri" id="iaGuardar">Guardar</button>' + (clave || iaClave(IA_CLAVE_G) ? '<button type="button" class="plegar" id="iaBorrarClave">Borrar mis claves</button>' : '') + '</div>';
   $('iaProv').value = c.prov; $('iaModelo').value = c.modelo; $('iaOllama').value = c.ollama;
   if (c.omodelo) { const o = document.createElement('option'); o.value = o.textContent = c.omodelo; $('iaOModelo').appendChild(o); $('iaOModelo').value = c.omodelo; }
   if (clave) $('iaClave').placeholder = 'Ya guardaste una (…' + clave.slice(-4) + '). Dejalo vacío para no cambiarla.';
-  const ver = () => { $('iaCfgClaude').hidden = $('iaProv').value !== 'claude'; $('iaCfgOllama').hidden = $('iaProv').value !== 'ollama'; };
+  const claveG = iaClave(IA_CLAVE_G);
+  if (claveG) $('iaClaveG').placeholder = 'Ya guardaste una (…' + claveG.slice(-4) + '). Dejalo vacío para no cambiarla.';
+  if (c.gmodelo) { const o = document.createElement('option'); o.value = o.textContent = c.gmodelo; $('iaGModelo').appendChild(o); $('iaGModelo').value = c.gmodelo; }
+  const llenarG = async () => {
+    const k = $('iaClaveG').value.trim() || iaClave(IA_CLAVE_G); if (!k) { $('iaClaveG').focus(); return null; }
+    const l = await modelosGemini(k), sel = $('iaGModelo'), antes = sel.value; sel.textContent = '';
+    for (const n of l) { const o = document.createElement('option'); o.value = o.textContent = n; sel.appendChild(o); }
+    sel.value = l.includes(antes) ? antes : mejorGemini(l); return l;
+  };
+  $('iaBuscarG').addEventListener('click', () => llenarG().catch(e => mensajeIA('err', 'No pude ver los modelos de Gemini: ' + e.message)));
+  const ver = () => { $('iaCfgClaude').hidden = $('iaProv').value !== 'claude'; $('iaCfgOllama').hidden = $('iaProv').value !== 'ollama'; $('iaCfgGemini').hidden = $('iaProv').value !== 'gemini'; };
   $('iaProv').addEventListener('change', ver); ver();
   $('iaBuscar').addEventListener('click', async () => {
     try {
@@ -2840,15 +2864,25 @@ function pintarCfgIA(si){
       if (!sel.options.length) sel.innerHTML = '<option value="">(Ollama no tiene modelos)</option>';
     } catch (e) { mensajeIA('err', 'No pude hablar con Ollama en ' + $('iaOllama').value + '. ¿Está abierto y con OLLAMA_ORIGINS?'); }
   });
-  $('iaGuardar').addEventListener('click', () => {
-    const n = {prov: $('iaProv').value, modelo: $('iaModelo').value, ollama: $('iaOllama').value.trim() || 'http://localhost:11434', omodelo: $('iaOModelo').value};
-    const k = $('iaClave').value.trim();
+  $('iaGuardar').addEventListener('click', async () => {
+    const n = {prov: $('iaProv').value, modelo: $('iaModelo').value, ollama: $('iaOllama').value.trim() || 'http://localhost:11434', omodelo: $('iaOModelo').value, gmodelo: $('iaGModelo').value};
+    const k = $('iaClave').value.trim(), kg = $('iaClaveG').value.trim();
     if (k) { try { localStorage.setItem(IA_CLAVE, k); } catch (e) {} }
     if (n.prov === 'claude' && !iaClave()) { $('iaClave').focus(); return; }
+    if (n.prov === 'gemini') {
+      if (!kg && !iaClave(IA_CLAVE_G)) { $('iaClaveG').focus(); return; }
+      if (kg || !n.gmodelo) {  // clave nueva: la probamos pidiendo los modelos (y elegimos uno si no hay)
+        $('iaGuardar').disabled = true;
+        try { await llenarG(); n.gmodelo = $('iaGModelo').value; }
+        catch (e) { mensajeIA('err', e.status === 400 || e.status === 403 ? 'La clave de Gemini no sirve. Revisala (empieza con AIza).' : 'No pude probar la clave: ' + e.message); return; }
+        finally { $('iaGuardar').disabled = false; }
+      }
+      if (kg) { try { localStorage.setItem(IA_CLAVE_G, kg); } catch (e) {} }
+    }
     iaGuardarCfg(n); pintarCfgIA(false);
     if (!IA.charla.length && !$('iaBox').children.length) saludoIA();
   });
-  if ($('iaBorrarClave')) $('iaBorrarClave').addEventListener('click', () => { try { localStorage.removeItem(IA_CLAVE); } catch (e) {} pintarCfgIA(true); });
+  if ($('iaBorrarClave')) $('iaBorrarClave').addEventListener('click', () => { try { localStorage.removeItem(IA_CLAVE); localStorage.removeItem(IA_CLAVE_G); } catch (e) {} pintarCfgIA(true); });
 }
 function verPanelIA(si){
   armarPanelIA();
@@ -2861,16 +2895,17 @@ function contextoIA(){
   const nombre = PROY() ? (P.activo || 'sin archivo') : 'ejercicio', lang = LANG();
   const ej = !PROY() && EJ[S.idx] ? $('enun').innerText.trim().slice(0, 1500) : '';
   const cons = textoES(out) === 'Todavía no corriste nada.' ? '' : out.innerText.trim().slice(-3000);
-  return {nombre, lang, codigo: ed.value.slice(0, 20000), ej, cons};
+  const archivos = PROY() ? Object.keys(P.files).sort().slice(0, 200) : [];
+  return {nombre, lang, codigo: ed.value.slice(0, 20000), ej, cons, archivos};
 }
-function pintarCtxIA(){ const c = contextoIA(); $('iaCtx').textContent = '📎 Va con tu pregunta: ' + c.nombre + (c.cons ? ' y la consola' : '') + (c.ej ? ' y la tarea del ejercicio' : ''); }
+function pintarCtxIA(){ const c = contextoIA(); $('iaCtx').textContent = '📎 Va con tu pregunta: ' + c.nombre + (c.archivos.length > 1 ? ', la lista de archivos' : '') + (c.cons ? ' y la consola' : '') + (c.ej ? ' y la tarea del ejercicio' : ''); }
 const LENG = {py: 'Python', js: 'JavaScript', sql: 'SQL (SQLite)', ts: 'TypeScript', tsx: 'React con TypeScript', jsx: 'React', txt: 'texto'};
 function promptIA(){
   const idioma = {es: 'castellano rioplatense (vos)', en: 'English', pt: 'português'}[document.documentElement.lang] || 'castellano';
   return 'Sos el ayudante del Taller de código, una app para aprender a programar desde el celular. Quien te escribe está aprendiendo: '
     + 'respondé en ' + idioma + ', corto, claro y con palabras simples; la pantalla es chica. Si hay un error, decí en qué línea está, por qué pasa y cómo arreglarlo. '
     + 'Si te pide una pista, dale solo una pista, no la solución. Cuando propongas un cambio, mostrá el archivo completo ya arreglado en un solo bloque de código, '
-    + 'así lo puede poner en el editor con un botón. El código corre en el navegador: Python con Pyodide, JavaScript en un worker, SQL con SQLite, TypeScript traducido a JavaScript (sin chequeo de tipos) y React 19 en una vista aparte (export default del componente).';
+    + 'así lo puede poner en el editor con un botón. Ves la lista de archivos del proyecto y el contenido del archivo abierto (los demás no): no inventes archivos, botones ni pantallas que no conocés. El código corre en el navegador: Python con Pyodide, JavaScript en un worker, SQL con SQLite, TypeScript traducido a JavaScript (sin chequeo de tipos) y React 19 en una vista aparte (export default del componente).';
 }
 function mensajeIA(tipo, txt){
   const d = document.createElement('div'); d.className = 'iamsg ' + tipo;
@@ -2907,9 +2942,9 @@ async function preguntarIA(pregunta){
   if (IA.ocupado) return;
   const c = iaCfg();
   if (c.prov === 'claude' && !iaClave()) { pintarCfgIA(true); return; }
-  if (c.prov === 'ollama' && !c.omodelo) { pintarCfgIA(true); return; }
+  if (iaFaltaCfg(c)) { pintarCfgIA(true); return; }
   const x = contextoIA();
-  const texto = 'Archivo abierto: ' + x.nombre + ' (' + (LENG[x.lang] || x.lang) + ')\n```\n' + x.codigo + '\n```\n'
+  const texto = (x.archivos.length ? 'Archivos del proyecto: ' + x.archivos.join(', ') + '\n' : '') + 'Archivo abierto: ' + x.nombre + ' (' + (LENG[x.lang] || x.lang) + ')\n```\n' + x.codigo + '\n```\n'
     + (x.ej ? 'Tarea del ejercicio:\n' + x.ej + '\n' : '') + (x.cons ? 'Lo último de la consola:\n```\n' + x.cons + '\n```\n' : 'La consola está vacía.\n')
     + '\nPregunta: ' + pregunta;
   mensajeIA('yo', pregunta);
@@ -2931,6 +2966,26 @@ async function preguntarIA(pregunta){
         const lineas = resto.split('\n'); resto = lineas.pop();
         for (const l of lineas) if (l.trim()) { const j = JSON.parse(l); if (j.message && j.message.content) { acum += j.message.content; pintar(); } }
       }
+    } else if (c.prov === 'gemini') {
+      const r = await fetch(GEMINI + 'models/' + encodeURIComponent(c.gmodelo) + ':streamGenerateContent?alt=sse', {method: 'POST',
+        headers: {'Content-Type': 'application/json', 'x-goog-api-key': iaClave(IA_CLAVE_G)},
+        body: JSON.stringify({systemInstruction: {parts: [{text: promptIA()}]}, contents: IA.charla.map(m => ({role: m.role === 'assistant' ? 'model' : 'user', parts: [{text: m.content}]}))})});
+      if (!r.ok) { const e = new Error(await errorGemini(r)); e.status = r.status; e.gemini = true; throw e; }
+      const lec = r.body.getReader(), dec = new TextDecoder(); let resto = '', motivo = '';
+      for (;;) {
+        const {value, done} = await lec.read(); if (done) break;
+        resto += dec.decode(value, {stream: true});
+        const lineas = resto.split('\n'); resto = lineas.pop();
+        for (const l of lineas) {
+          if (!l.startsWith('data:')) continue;
+          const j = JSON.parse(l.slice(5)), cand = (j.candidates || [])[0];
+          if (cand && cand.content && cand.content.parts) for (const pt of cand.content.parts) if (pt.text && !pt.thought) { acum += pt.text; pintar(); }
+          if (cand && cand.finishReason) motivo = cand.finishReason;
+          if (j.promptFeedback && j.promptFeedback.blockReason) motivo = 'SAFETY';
+        }
+      }
+      if (/SAFETY|PROHIBITED|BLOCK/.test(motivo)) acum += (acum ? '\n\n' : '') + '(La IA no quiso responder esto. Probá preguntarlo de otra forma.)';
+      if (motivo === 'MAX_TOKENS') acum += '\n\n(Se cortó: la respuesta era muy larga.)';
     } else {
       if (!IA.sdk) IA.sdk = (await import('https://esm.sh/@anthropic-ai/sdk@1.20.0')).default;
       const Anthropic = IA.sdk;
@@ -2957,7 +3012,8 @@ async function preguntarIA(pregunta){
     IA.charla.pop();
     burbuja.remove();
     const st = e && e.status;
-    mensajeIA('err', st === 401 ? 'La clave no sirve (401). Revisala en ⚙.' : st === 429 ? 'Muchas preguntas seguidas o se terminó el saldo (429). Esperá un poco o revisá tu cuenta en console.anthropic.com.'
+    if (e && e.gemini) mensajeIA('err', st === 429 ? 'Llegaste al límite gratis de Gemini por ahora (429). Esperá un rato o probá mañana.' : st === 400 || st === 403 ? 'Gemini no aceptó el pedido (' + st + '): ' + e.message + '. Si es la clave, revisala en ⚙.' : 'Gemini tiene un problema (' + st + '): ' + e.message);
+    else mensajeIA('err', st === 401 ? 'La clave no sirve (401). Revisala en ⚙.' : st === 429 ? 'Muchas preguntas seguidas o se terminó el saldo (429). Esperá un poco o revisá tu cuenta en console.anthropic.com.'
       : st === 400 ? 'Claude no aceptó el pedido (400): ' + (e.message || '') : st >= 500 ? 'Claude tiene un problema ahora (' + st + '). Probá en un rato.'
       : 'No pude hablar con la IA: ' + (e.message || e) + (navigator.onLine ? '' : ' (no hay señal)'));
   } finally { IA.ocupado = false; $('iaEnviar').disabled = false; }
