@@ -140,6 +140,7 @@ pre.out form.pide{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;mar
 pre.out form.pide .pmsg{white-space:pre-wrap}
 pre.out form.pide.repl{flex-wrap:nowrap;gap:0;margin:2px 0}
 .sqlcaja{margin:4px 0 10px;white-space:normal}
+pre.out iframe.vista{display:block;width:100%;height:360px;border:1px solid #2f3742;border-radius:8px;background:#fff;margin:4px 0 8px}
 .sqlcaja table.sqlt{border-collapse:collapse;font:13px "JetBrains Mono",monospace;display:block;overflow-x:auto;max-width:100%}
 .sqlt th,.sqlt td{border:1px solid #2f3742;padding:4px 9px;text-align:left;white-space:nowrap}
 .sqlt th{background:#1a1f27;color:#9ecbff;font-weight:600}
@@ -1320,7 +1321,7 @@ onmessage = async ev => {
       const dir = p => p.includes('/') ? p.slice(0, p.lastIndexOf('/')) : '';
       const req = desde => nombre => {
         if (!/^\\.\\.?\\//.test(nombre)) throw new Error('Acá solo se pueden traer archivos del proyecto, por ejemplo require("./utils.js")');
-        const p = norm(dir(desde) + '/' + nombre), c = [p, p + '.js', p + '.json', p + '/index.js'].find(x => x in files);
+        const p = norm(dir(desde) + '/' + nombre), c = [p, p + '.js', p + '.ts', p + '.json', p + '/index.js', p + '/index.ts'].find(x => x in files);
         if (!c) throw new Error('No existe el archivo ' + p);
         if (cache[c]) return cache[c].exports;
         const module = cache[c] = {exports: {}};
@@ -1574,7 +1575,7 @@ const GK = 'taller-github-v1', TK = 'gh-token-taller';
 let GHP = null;  // el panel de GitHub (se arma más abajo)
 const PROY = () => S.nivel === 'e';
 const extDe = p => (p.match(/\.([a-z0-9]+)$/i) || [])[1]?.toLowerCase() || '';
-const langDe = p => ({py: 'py', js: 'js', sql: 'sql'})[extDe(p)] || 'txt';
+const langDe = p => ({py: 'py', js: 'js', sql: 'sql', ts: 'ts', tsx: 'tsx', jsx: 'jsx'})[extDe(p)] || 'txt';
 const deCurso = l => l === 'py' || l === 'js';   // S.lang es el lenguaje del curso: SQL no lo cambia
 const LANG = () => PROY() && P.activo ? langDe(P.activo) : S.lang;
 const base = p => p.slice(p.lastIndexOf('/') + 1);
@@ -1908,7 +1909,7 @@ function pintarTabs0(){
     + `<button type="button" class="tabx" data-p="${esc(p)}" aria-label="Cerrar ${esc(base(p))}">×</button></span>`).join('')
     || '<span class="tab vacia">Abrí un archivo del explorador</span>';
   const l = LANG();
-  $('cmd').textContent = !P.activo ? '' : l === 'py' ? 'python ' + P.activo : l === 'js' ? 'node ' + P.activo : l === 'sql' ? 'sqlite3 ' + P.activo : 'cat ' + P.activo;
+  $('cmd').textContent = !P.activo ? '' : l === 'py' ? 'python ' + P.activo : l === 'js' ? 'node ' + P.activo : l === 'sql' ? 'sqlite3 ' + P.activo : l === 'ts' ? 'node ' + P.activo : l === 'tsx' || l === 'jsx' ? 'npm run dev  # ' + P.activo : 'cat ' + P.activo;
 }
 // En el editor libre, el botón de arriba invita a aprender el lenguaje del archivo abierto; en el curso, abre el plan.
 function pintarPlanB(){
@@ -1925,7 +1926,7 @@ function mostrarArchivo(){
   hist = []; marcar();
   document.body.classList.toggle('js', LANG() === 'js');
   $('lpy').setAttribute('aria-pressed', LANG() === 'py'); $('ljs').setAttribute('aria-pressed', LANG() === 'js');
-  $('stLang').textContent = {py: WEB ? 'Python 3.12' : 'Python', js: 'JavaScript', sql: 'SQLite', txt: 'Texto'}[LANG()];
+  $('stLang').textContent = {py: WEB ? 'Python 3.12' : 'Python', js: 'JavaScript', sql: 'SQLite', ts: 'TypeScript', tsx: 'React + TypeScript', jsx: 'React', txt: 'Texto'}[LANG()];
   $('probar').disabled = !hay || LANG() === 'txt';
   $('pasos').hidden = !(WEB && LANG() === 'py'); cerrarPasos();
   pintarTabs(); pintarArbol(); pintarPlanB();
@@ -2842,13 +2843,13 @@ function contextoIA(){
   return {nombre, lang, codigo: ed.value.slice(0, 20000), ej, cons};
 }
 function pintarCtxIA(){ const c = contextoIA(); $('iaCtx').textContent = '📎 Va con tu pregunta: ' + c.nombre + (c.cons ? ' y la consola' : '') + (c.ej ? ' y la tarea del ejercicio' : ''); }
-const LENG = {py: 'Python', js: 'JavaScript', sql: 'SQL (SQLite)', txt: 'texto'};
+const LENG = {py: 'Python', js: 'JavaScript', sql: 'SQL (SQLite)', ts: 'TypeScript', tsx: 'React con TypeScript', jsx: 'React', txt: 'texto'};
 function promptIA(){
   const idioma = {es: 'castellano rioplatense (vos)', en: 'English', pt: 'português'}[document.documentElement.lang] || 'castellano';
   return 'Sos el ayudante del Taller de código, una app para aprender a programar desde el celular. Quien te escribe está aprendiendo: '
     + 'respondé en ' + idioma + ', corto, claro y con palabras simples; la pantalla es chica. Si hay un error, decí en qué línea está, por qué pasa y cómo arreglarlo. '
     + 'Si te pide una pista, dale solo una pista, no la solución. Cuando propongas un cambio, mostrá el archivo completo ya arreglado en un solo bloque de código, '
-    + 'así lo puede poner en el editor con un botón. El código corre en el navegador: Python con Pyodide, JavaScript en un worker, SQL con SQLite.';
+    + 'así lo puede poner en el editor con un botón. El código corre en el navegador: Python con Pyodide, JavaScript en un worker, SQL con SQLite, TypeScript traducido a JavaScript (sin chequeo de tipos) y React 19 en una vista aparte (export default del componente).';
 }
 function mensajeIA(tipo, txt){
   const d = document.createElement('div'); d.className = 'iamsg ' + tipo;
@@ -2940,6 +2941,84 @@ async function preguntarIA(pregunta){
       : 'No pude hablar con la IA: ' + (e.message || e) + (navigator.onLine ? '' : ' (no hay señal)'));
   } finally { IA.ocupado = false; $('iaEnviar').disabled = false; }
 }
+// ---------- TypeScript y React: Sucrase traduce a JavaScript (quita los tipos, no los revisa) ----------
+let SUCRASE = null;
+const REACT_V = '19.3.1';
+const cargarSucrase = async () => { if (!SUCRASE) SUCRASE = await import('https://esm.sh/sucrase@3.35.1'); return SUCRASE; };
+// modo 'node': para el worker (import → require). modo 'vista': para el navegador (se quedan los import).
+function aJS(codigo, nombre, modo){
+  const ext = (nombre.match(/\.(\w+)$/) || [])[1];
+  const tr = ext === 'ts' ? ['typescript'] : ext === 'tsx' ? ['typescript', 'jsx'] : ['jsx'];
+  if (modo === 'node') tr.push('imports');
+  return SUCRASE.transform(codigo, {transforms: tr, jsxRuntime: 'automatic', production: true, filePath: nombre}).code;
+}
+// Otro archivo con un error no frena al que corrés: falla recién si lo importás
+const aJSoError = (t, n, modo) => { try { return aJS(t, n, modo); } catch (e) { return 'throw new SyntaxError(' + JSON.stringify(n + ': ' + errorTS(e).replace(/^SyntaxError: (Error transforming [^:]+: )?/, '')) + ');'; } };
+const errorTS = e => 'SyntaxError: ' + String(e.message || e).replace(/\((\d+):(\d+)\)/, '(línea $1)');
+let VISTA = null;
+function espiaVista(ficha){
+  const ver = v => { if (typeof v === 'string') return v; if (v instanceof Error) return v.name + ': ' + v.message; try { return JSON.stringify(v); } catch (e) { return String(v); } };
+  const mandar = (t, a) => parent.postMessage({tallerVista: ficha, t, d: [].map.call(a, ver).join(' ')}, '*');
+  console.log = console.info = console.warn = function(){ mandar('out', arguments); };
+  console.error = function(){ mandar('err', arguments); };
+  addEventListener('error', e => { const m = String(e.message || '').replace(/^Uncaught /, ''); mandar('err', [/^\w*Error:/.test(m) ? m : (e.error && e.error.name ? e.error.name + ': ' : '') + m]); });
+  addEventListener('unhandledrejection', e => mandar('err', [ver(e.reason)]));
+}
+async function cargadorVista(principal, V){
+  const A = JSON.parse(document.getElementById('archivos').textContent), hechos = {};
+  const norm = p => { const r = []; for (const x of p.split('/')) { if (!x || x === '.') continue; if (x === '..') r.pop(); else r.push(x); } return r.join('/'); };
+  const dir = p => p.includes('/') ? p.slice(0, p.lastIndexOf('/')) : '';
+  const busca = (desde, esp) => { const p = norm(dir(desde) + '/' + esp); return [p, p + '.tsx', p + '.jsx', p + '.ts', p + '.js', p + '/index.tsx', p + '/index.jsx', p + '/index.js'].find(x => x in A); };
+  const npm = esp => esp === 'react' || esp.startsWith('react/') ? 'https://esm.sh/' + esp.replace(/^react/, 'react@' + V)
+    : esp.startsWith('react-dom') ? 'https://esm.sh/' + esp.replace(/^react-dom/, 'react-dom@' + V) + '?deps=react@' + V
+    : 'https://esm.sh/' + esp + '?deps=react@' + V + ',react-dom@' + V;
+  const url = (p, pila) => {
+    if (hechos[p]) return hechos[p];
+    if (pila.includes(p)) throw new Error('Los archivos se importan en círculo: ' + pila.concat(p).join(' → '));
+    const c = A[p].replace(/(\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(['"])([^'"\n]+)\2/g, (m, pre, q, esp) => {
+      if (/^\.\.?\//.test(esp)) { const r = busca(p, esp); if (!r) throw new Error('No existe el archivo ' + esp + ' (lo pide ' + p + ')'); return pre + q + url(r, pila.concat(p)) + q; }
+      if (/^(https?|data|blob):/.test(esp)) return m;
+      return pre + q + npm(esp) + q;
+    });
+    return hechos[p] = URL.createObjectURL(new Blob([c], {type: 'text/javascript'}));
+  };
+  try {
+    const m = await import(url(principal, []));
+    const raiz = document.getElementById('root');
+    if (typeof m.default === 'function' && !raiz.hasChildNodes()) {
+      const [R, D] = await Promise.all([import(npm('react')), import(npm('react-dom/client'))]);
+      D.createRoot(raiz).render(R.createElement(m.default));
+    }
+  } catch (e) { console.error(e); }
+}
+async function correrVista(){
+  if (!SUCRASE) {
+    estado.textContent = 'Cargando React…';
+    try { await cargarSucrase(); } catch (e) { estado.textContent = 'No pude cargar React (' + (e.message || e) + '). Revisá la conexión.'; return; }
+  }
+  const fuentes = PROY() ? Object.assign({}, P.files, {[P.activo]: ed.value}) : {[P.activo || 'App.jsx']: ed.value};
+  const archivos = {};
+  try { for (const [n, t] of Object.entries(fuentes)) if (/\.(jsx|tsx|ts|js)$/.test(n)) archivos[n] = n === P.activo ? aJS(t, n, 'vista') : aJSoError(t, n, 'vista'); }
+  catch (e) { out.textContent = ''; agregar(errorTS(e), true); estado.textContent = 'Hay un error: leelo abajo, dice la línea.'; return; }
+  out.textContent = '';
+  const ficha = Math.random().toString(36).slice(2), fr = document.createElement('iframe');
+  // sin allow-same-origin: tu código no puede leer lo guardado del taller (tu clave de IA, tu avance)
+  fr.setAttribute('sandbox', 'allow-scripts allow-modals allow-forms'); fr.className = 'vista'; fr.title = 'Vista de tu componente';
+  fr.srcdoc = '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+    + '<style>body{font-family:system-ui,sans-serif;margin:12px;color:#111;background:#fff}</style>'
+    + '<script>(' + espiaVista + ')(' + JSON.stringify(ficha) + ')<\/script></head><body><div id="root"></div>'
+    + '<script type="application/json" id="archivos">' + JSON.stringify(archivos).replace(/</g, '\\u003c') + '<\/script>'
+    + '<script type="module">(' + cargadorVista + ')(' + JSON.stringify(P.activo) + ', ' + JSON.stringify(REACT_V) + ')<\/script></body></html>';
+  VISTA = {fr, ficha};
+  out.appendChild(fr);
+  estado.textContent = 'Así se ve tu componente. Lo que muestre console.log sale abajo.';
+}
+addEventListener('message', e => {
+  const d = e.data;
+  if (!d || !VISTA || d.tallerVista !== VISTA.ficha || e.source !== VISTA.fr.contentWindow) return;
+  agregar(d.d, d.t === 'err', true);
+  if (d.t === 'err') estado.textContent = 'Hay un error: leelo abajo.';
+});
 // Consola interactiva (>>>): cuando el programa termina, se sigue escribiendo de a una línea,
 // con las variables del programa vivas. Una línea que abre un bloque pide más (...) hasta una línea vacía.
 const PROMPT = {buf: ''};
@@ -3017,9 +3096,24 @@ function correr(soloCargar, seguir, propio){
   if (corriendo && ENT.esperando) { const id = ENT.esperando; ENT.esperando = null; ENT.relanzar = true; mandarEntrada(id, null); return; }
   // propio: en un ejercicio, ▶ Correr lo corre como programa suelto, con tus respuestas y sin pruebas
   if (!soloCargar && !seguir) ENT = {resp: [], semilla: Math.floor(Math.random() * 2147483647), pide: null, propio: !!propio};
-  const lang = LANG(), ej = ENT.propio && !soloCargar ? null : EJ[S.idx];
+  let lang = LANG(); const ej = ENT.propio && !soloCargar ? null : EJ[S.idx];
   ENT.pide = null;
   if (lang === 'txt') { if (!soloCargar) estado.textContent = 'Este archivo no se corre. Abrí un archivo .py o .js para probarlo.'; return; }
+  if (lang === 'jsx' || lang === 'tsx') { if (!soloCargar) correrVista(); return; }
+  let codigo = ed.value, archivos = PROY() ? P.files : null;
+  if (lang === 'ts') {
+    if (soloCargar) return;
+    if (!SUCRASE) {
+      estado.textContent = 'Cargando TypeScript…';
+      cargarSucrase().then(() => correr(false, seguir, propio), e => { estado.textContent = 'No pude cargar TypeScript (' + (e.message || e) + '). Revisá la conexión.'; });
+      return;
+    }
+    try {
+      codigo = aJS(codigo, P.activo || 'main.ts', 'node');
+      if (archivos) { const a = {}; for (const [n, t] of Object.entries(archivos)) a[n] = n === P.activo ? codigo : /\.ts$/.test(n) ? aJSoError(t, n, 'node') : t; archivos = a; }
+    } catch (e) { out.textContent = ''; agregar(errorTS(e), true); estado.textContent = 'Hay un error: leelo abajo, dice la línea.'; return; }
+    lang = 'js';
+  }
   if (ej && ej.k && !soloCargar && !PROY()) return correrProg(ej);
   if (lang === 'py' && !WEB) return correrPy(soloCargar);
   if (corriendo) return;
@@ -3065,8 +3159,8 @@ function correr(soloCargar, seguir, propio){
     }
   };
   const conProy = PROY() && !soloCargar, correrReal = !!REAL;
-  w.postMessage({lang, code: soloCargar ? 'pass' : ed.value, fn: !soloCargar && ej ? fname(ej, lang) : '', tests: ej ? ej.c : [],
-    files: conProy ? P.files : null, main: conProy ? P.activo : '', entrada: ENT.resp, semilla: ENT.semilla,
+  w.postMessage({lang, code: soloCargar ? 'pass' : codigo, fn: !soloCargar && ej ? fname(ej, lang) : '', tests: ej ? ej.c : [],
+    files: conProy ? archivos : null, main: conProy ? P.activo : '', entrada: ENT.resp, semilla: ENT.semilla,
     vivo: VIVO_OK && !soloCargar ? {base: location.href, pre: Date.now().toString(36) + Math.random().toString(36).slice(2, 6)} : null,
     db: baseParaW(lang)});
 }
@@ -3765,7 +3859,7 @@ function cargarCM(){
   const css = u => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = B + u; document.head.appendChild(l); };
   const js = u => new Promise((ok, mal) => { const s = document.createElement('script'); s.src = B + u; s.onload = ok; s.onerror = mal; document.head.appendChild(s); });
   css('codemirror.min.css'); css('addon/hint/show-hint.min.css'); css('addon/fold/foldgutter.min.css');
-  js('codemirror.min.js').then(() => Promise.all(['mode/python/python.min.js', 'mode/javascript/javascript.min.js', 'mode/sql/sql.min.js', 'addon/hint/show-hint.min.js', 'addon/edit/matchbrackets.min.js', 'addon/edit/closebrackets.min.js'].map(js)
+  js('codemirror.min.js').then(() => Promise.all(['mode/python/python.min.js', 'mode/javascript/javascript.min.js', 'mode/sql/sql.min.js', 'mode/xml/xml.min.js', 'mode/jsx/jsx.min.js', 'addon/hint/show-hint.min.js', 'addon/edit/matchbrackets.min.js', 'addon/edit/closebrackets.min.js'].map(js)
     .concat(['addon/fold/foldcode.min.js', 'addon/fold/foldgutter.min.js', 'addon/fold/indent-fold.min.js', 'addon/fold/brace-fold.min.js'].map(u => js(u).catch(() => {})))))
     .then(() => { try { usarCM(); } catch (e) { console.warn('CodeMirror no arrancó', e); } }, () => {});
 }
@@ -3828,7 +3922,7 @@ const FUNCS = {
 const PLANTILLA_PREVIA = antes => ([clave, , modelo]) => { const i = modelo.indexOf(clave); return i > 0 && antes.endsWith(modelo.slice(0, i)) ? i : 0; };
 const SIN_DATOS = {py: new Set('lower upper items keys values pop reverse strip isdigit'.split(' ')), js: new Set('pop reverse toLowerCase toUpperCase'.split(' '))};
 function usarCM(){
-  const modo = () => ({py: 'python', js: 'javascript', sql: 'text/x-sqlite'})[LANG()] || null, sang = () => LANG() === 'py' ? 4 : 2;
+  const modo = () => ({py: 'python', js: 'javascript', sql: 'text/x-sqlite', ts: 'text/typescript', tsx: 'text/typescript-jsx', jsx: 'text/jsx'})[LANG()] || null, sang = () => LANG() === 'py' ? 4 : 2;
   const div = document.createElement('div'); div.id = 'cmw';
   ed.after(div); ed.closest('.mesa').classList.add('cm');
   const cm = CodeMirror(div, {value: ed.value, mode: modo(), lineNumbers: true, gutters: ['CodeMirror-linenumbers', 'CodeMirror-foldgutter'], foldGutter: !!CodeMirror.fold, foldOptions: {widget: ' ⋯ ', minFoldSize: 1}, indentUnit: sang(), tabSize: sang(), indentWithTabs: false, matchBrackets: true, autoCloseBrackets: true, lineWrapping: false, inputStyle: 'contenteditable', spellcheck: false, autocorrect: false, autocapitalize: false, viewportMargin: Infinity,
@@ -3883,7 +3977,7 @@ function usarCM(){
   let cm2 = null;
   ed.ponerComp = (texto, lang) => {
     if (!cm2) cm2 = CodeMirror($('compEd'), {value: '', readOnly: true, lineNumbers: true, gutters: ['CodeMirror-linenumbers', 'CodeMirror-foldgutter'], foldGutter: !!CodeMirror.fold, foldOptions: {widget: ' ⋯ ', minFoldSize: 1}, lineWrapping: false, inputStyle: 'contenteditable', spellcheck: false, autocorrect: false, autocapitalize: false, tabSize: 4});
-    cm2.setOption('mode', ({py: 'python', js: 'javascript', sql: 'text/x-sqlite'})[lang] || null);
+    cm2.setOption('mode', ({py: 'python', js: 'javascript', sql: 'text/x-sqlite', ts: 'text/typescript', tsx: 'text/typescript-jsx', jsx: 'text/jsx'})[lang] || null);
     if (cm2.getValue() !== texto) cm2.setValue(texto);
     requestAnimationFrame(() => cm2.refresh());
   };
@@ -4274,7 +4368,7 @@ function usarCM(){
   colorear(); cm.refresh();
 }
 function usarMonaco(){
-  const idioma = () => ({py: 'python', js: 'javascript', sql: 'sql'})[LANG()] || ({json: 'json', html: 'html', css: 'css', md: 'markdown'})[extDe(P.activo || '')] || 'plaintext';
+  const idioma = () => ({py: 'python', js: 'javascript', sql: 'sql', ts: 'typescript', tsx: 'typescript', jsx: 'typescript'})[LANG()] || ({json: 'json', html: 'html', css: 'css', md: 'markdown'})[extDe(P.activo || '')] || 'plaintext';
   const div = document.createElement('div'); div.id = 'mon';
   ed.after(div); ed.closest('.mesa').classList.add('monaco');
   const model = monaco.editor.createModel(ed.value, idioma());
@@ -4283,6 +4377,8 @@ function usarMonaco(){
   ed.deshacer = () => { m.focus(); m.trigger('taller', 'undo'); };
   ed.rehacer = () => { m.focus(); m.trigger('taller', 'redo'); };
   monaco.languages.typescript.javascriptDefaults.setCompilerOptions({target: monaco.languages.typescript.ScriptTarget.ES2020, allowNonTsExtensions: true, lib: ['es2020']});
+  // TypeScript y React: el modelo no tiene nombre de archivo, así que JSX e imports de npm saldrían como error. Los errores se ven al correr.
+  monaco.languages.typescript.typescriptDefaults.setDiagnosticsOptions({noSemanticValidation: true, noSyntaxValidation: true, noSuggestionDiagnostics: true});
   let poniendo = false;
   const off = p => model.getOffsetAt(p), pos = o => model.getPositionAt(o);
   // El resto de la página sigue usando "ed" como si fuera el textarea: lo redirigimos a Monaco.
