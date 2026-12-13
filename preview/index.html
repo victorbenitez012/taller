@@ -215,6 +215,9 @@ h1::after{content:"";display:inline-block;width:.5em;height:1em;margin-left:5px;
 .seg button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:inset 0 -2px var(--blue)}
 #lpy::before,#ljs::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px;vertical-align:0}
 #lpy::before{background:#3572a5}#ljs::before{background:#f1e05a}
+.lmas::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px;vertical-align:0}
+.lmas[data-l=sql]::before{background:#e38c00}.lmas[data-l=ts]::before{background:#3178c6}.lmas[data-l=jsx]::before{background:#61dafb}
+.seg:has(.lmas){overflow-x:auto;scrollbar-width:none;max-width:100%}.seg:has(.lmas) button{white-space:nowrap;flex:none;padding-left:10px;padding-right:10px}
 .niv{background:none;border:0;border-radius:0;gap:4px;scrollbar-width:none}
 .niv::-webkit-scrollbar{display:none}
 .niv button{flex:none;border:1px solid var(--edge);border-radius:999px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;min-height:36px;padding:6px 14px}
@@ -430,9 +433,10 @@ body .CodeMirror-hints{z-index:70;max-height:50vh;overflow-y:auto;-webkit-overfl
 #sym .pred.vacio{min-width:0;width:0;padding:0;margin-left:-8px;opacity:0;pointer-events:none;overflow:hidden}
 #sym .symP.nada+.sep{display:none}
 @media(prefers-reduced-motion:reduce){#sym .pred{transition:none}}
-#sym .tabS{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:60px;padding:0 8px}
+#sym .tabS,#sym .pegB{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:60px;padding:0 8px}
+#sym .pegB b{font:400 20px/1 system-ui,sans-serif}
 #sym .tabS b{font:700 26px/1 system-ui,sans-serif}
-#sym .tabS small{font:700 10px/1 system-ui,sans-serif;opacity:.8}
+#sym .tabS small,#sym .pegB small{font:700 10px/1 system-ui,sans-serif;opacity:.8}
 #sym .tabS[hidden]{display:none}
 #sym .movB{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:64px;padding:0 10px;touch-action:none;background:#26324a;color:#9cc0ff}
 #sym .movB.activo{background:var(--blue);color:#fff}
@@ -605,6 +609,9 @@ body.solo .planB{background:#0f2a57;border-color:var(--blue);color:#fff}
   <div class="seg" role="group" aria-label="Lenguaje">
     <button id="lpy" aria-pressed="true">Python</button>
     <button id="ljs" aria-pressed="false">JavaScript</button>
+    <button class="lmas" data-l="sql" aria-pressed="false" title="SQL con SQLite: abre el editor libre con un ejemplo">SQL</button>
+    <button class="lmas" data-l="ts" aria-pressed="false" title="TypeScript: abre el editor libre con un ejemplo">TypeScript</button>
+    <button class="lmas" data-l="jsx" aria-pressed="false" title="React: abre el editor libre con un componente de ejemplo">React</button>
   </div>
   <button class="btn planB" id="planB">📚 Plan de estudio</button>
   <div class="seg niv" role="group" aria-label="Nivel" id="niv">
@@ -1427,6 +1434,7 @@ function pintarSym(){
 // ⌨ abre o esconde el teclado. ◂▸ mueve el cursor: tocá un lado para correrlo una letra, o deslizá el dedo
 // encima (izquierda y derecha por letras, arriba y abajo por líneas), como el trackpad del teclado del celu.
 $('sym').innerHTML = '<button type="button" class="tecB" id="tecB" data-a="tec" aria-label="Mostrar el teclado" title="Mostrar el teclado" hidden>⌨</button>'
+  + '<button type="button" class="pegB" id="pegB" data-a="peg" aria-label="Pegar lo que copiaste" title="Pegar lo que copiaste"><b>📋</b><small>Pegar</small></button>'
   + '<button type="button" class="movB" id="movB" aria-label="Mover el cursor: tocá un lado o deslizá" title="Mover el cursor: tocá un lado o deslizá"><span>◂</span><span>▸</span></button>'
   + '<span class="symP nada" id="symP" aria-label="Lo que probablemente sigue"><button type="button" class="pred vacio" disabled></button><button type="button" class="pred vacio" disabled></button></span><span class="sep"></span>'
   + '<span class="symL" id="symL"></span>';
@@ -1445,7 +1453,7 @@ $('sym').addEventListener('pointerdown', e => { if (e.target.closest('button')) 
 $('sym').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.id === 'movB') return;
   if (b.classList.contains('pred')) { usarPred(+b.dataset.k); return; }
-  if (b.dataset.a) { ({des: deshacer, reh: rehacer, gua: guardarYa, tec: () => ed.alternarTeclado && ed.alternarTeclado()})[b.dataset.a](); return; }
+  if (b.dataset.a) { ({des: deshacer, reh: rehacer, gua: guardarYa, tec: () => ed.alternarTeclado && ed.alternarTeclado(), peg: pegarBoton})[b.dataset.a](); return; }
   const s = SYM[+b.dataset.i];
   // con el editor del celu, ⇥ salta al siguiente lugar de la plantilla o tabula hasta la próxima columna, y ⇤ saca sangría
   if (s[0] === '⇥' && ed.tabular) { ed.tabular(); return; }
@@ -1547,6 +1555,17 @@ function insertar(t, atras){
 let repintarComp = () => {};
 function marcarMod(p){ if (!P.mod) P.mod = {}; if (P.mod[p]) return; P.mod[p] = true; guardarP(); pintarTabs(); repintarComp(); }
 function cambio(){ if (PROY()) { if (P.activo) { ponerArchivo(P.activo, ed.value); marcarMod(P.activo); } return; } S.codes[clave()] = ed.value; guardar(); }
+// 📋 Pegar: en el iPhone el menú de pegar a veces no sale dentro del editor. El celu muestra un globito
+// "Pegar" para confirmar: tocalo y el texto entra donde está el cursor.
+async function pegarBoton(){
+  if (!navigator.clipboard || !navigator.clipboard.readText) { estado.textContent = 'Este navegador no deja pegar con el botón: mantené apretado en el código y elegí Pegar.'; return; }
+  try {
+    const t = await navigator.clipboard.readText();
+    if (!t) { estado.textContent = 'No hay nada copiado para pegar.'; return; }
+    insertar(t.replace(/\r/g, ''), 0); limpiarCodigo(); cambio();
+    estado.textContent = 'Pegado.';
+  } catch (e) { estado.textContent = 'No se pudo pegar: si apareció el globito "Pegar", tocalo. Si no, mantené apretado en el código.'; }
+}
 // El iPhone y el copiar/pegar meten espacios raros, tabs y comillas curvas: Python no los acepta.
 function limpiarCodigo(){
   if (LANG() === 'txt') return;  // en notas y textos, las comillas curvas y los tabs pueden ser a propósito
@@ -1926,6 +1945,7 @@ function mostrarArchivo(){
   hist = []; marcar();
   document.body.classList.toggle('js', LANG() === 'js');
   $('lpy').setAttribute('aria-pressed', LANG() === 'py'); $('ljs').setAttribute('aria-pressed', LANG() === 'js');
+  for (const b of document.querySelectorAll('.lmas')) b.setAttribute('aria-pressed', b.dataset.l === 'jsx' ? /^(jsx|tsx)$/.test(LANG()) : LANG() === b.dataset.l);
   $('stLang').textContent = {py: WEB ? 'Python 3.12' : 'Python', js: 'JavaScript', sql: 'SQLite', ts: 'TypeScript', tsx: 'React + TypeScript', jsx: 'React', txt: 'Texto'}[LANG()];
   $('probar').disabled = !hay || LANG() === 'txt';
   $('pasos').hidden = !(WEB && LANG() === 'py'); cerrarPasos();
@@ -2408,6 +2428,7 @@ function pintar(){
   const ej = EJ[S.idx];
   document.body.classList.toggle('js', S.lang === 'js');
   $('lpy').setAttribute('aria-pressed', S.lang === 'py'); $('ljs').setAttribute('aria-pressed', S.lang === 'js');
+  if (!PROY()) for (const b of document.querySelectorAll('.lmas')) b.setAttribute('aria-pressed', 'false');
   $('tit').textContent = ej ? (S.idx + 1) + '. ' + ej.t : (S.nivel === 'e' ? 'Editor libre' : 'Modo libre');
   $('stLang').textContent = S.lang === 'py' ? (WEB ? 'Python 3.12' : 'Python') : 'JavaScript';
   $('stNiv').textContent = {b: 'Principiante', i: 'Intermedio', a: 'Avanzado', x: 'Experto', d: 'Desafíos', e: 'Editor libre'}[S.nivel || 'b'];
@@ -3436,6 +3457,20 @@ ed.addEventListener('input', () => { if (PP) { cerrarPasos(); estado.textContent
 $('niv').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.nivel = b.dataset.n; S.idx = S.nivel === 'e' ? LIBRE : 0; guardar(); pintar(); });
 $('lpy').addEventListener('click', () => { if (PROY()) return irALenguaje('py'); S.lang = 'py'; guardar(); pintar(); });
 $('ljs').addEventListener('click', () => { if (PROY()) return irALenguaje('js'); S.lang = 'js'; guardar(); pintar(); });
+// SQL, TypeScript y React no tienen curso todavía: llevan al editor libre con un archivo de ejemplo
+const EJEMPLO_L = {
+  sql: ['consultas.sql', '-- Tocá Probar: crea la tabla y la muestra. La base queda guardada (pestaña SQL a la derecha).\nCREATE TABLE IF NOT EXISTS amigos (nombre TEXT, edad INTEGER);\nINSERT INTO amigos VALUES (\'Ana\', 30), (\'Luis\', 25);\nSELECT * FROM amigos ORDER BY edad;\n'],
+  ts: ['main.ts', '// TypeScript: JavaScript con tipos. Tocá Probar.\ninterface Persona { nombre: string; edad: number }\n\nfunction saludar(p: Persona): string {\n  return `Hola ${p.nombre}, tenés ${p.edad} años`;\n}\n\nconst nombre: string = prompt("¿Cómo te llamás? ") ?? "";\nconsole.log(saludar({ nombre, edad: 30 }));\n'],
+  jsx: ['App.jsx', '// React: tocá Probar y tu componente aparece abajo.\nimport { useState } from "react";\n\nexport default function App() {\n  const [n, setN] = useState(0);\n  return (\n    <div>\n      <h1>Clics: {n}</h1>\n      <button onClick={() => setN(n + 1)}>Sumar</button>\n    </div>\n  );\n}\n']
+};
+for (const b of document.querySelectorAll('.lmas')) b.addEventListener('click', () => {
+  const l = b.dataset.l;
+  if (!PROY()) { S.nivel = 'e'; S.idx = LIBRE; guardar(); pintar(); }
+  const re = l === 'jsx' ? /\.(jsx|tsx)$/ : new RegExp('\\.' + l + '$');
+  const ya = P.abiertos.find(p => re.test(p)) || Object.keys(P.files).sort().find(p => re.test(p));
+  if (ya) return abrir(ya);
+  const [n, t] = EJEMPLO_L[l]; ponerArchivo(n, t, true); abrir(n);
+});
 $('sel').addEventListener('change', e => ir(+e.target.value));
 $('ant').addEventListener('click', () => ir(S.idx <= 0 ? (S.idx === 0 ? LIBRE : EJ.length - 1) : S.idx - 1));
 $('sig').addEventListener('click', () => ir(S.idx === LIBRE ? 0 : (S.idx + 1 < EJ.length ? S.idx + 1 : LIBRE)));
@@ -3832,6 +3867,7 @@ $('planB').title = tr('Inicio y plan de estudio');
 $('planB').addEventListener('click', () => { if (S.nivel === 'e') { const l = LANG(); if (l === 'py' || l === 'js') { S.lang = l; guardar(); } } verPortada(true); });
 $('idioma').addEventListener('change', () => setTimeout(() => { if (!$('portada').hidden) pintarPortada(); }, 0));
 for (const b of ['lpy', 'ljs']) $(b).addEventListener('click', () => setTimeout(() => { if (!$('portada').hidden) pintarPortada(); }, 0));
+for (const b of document.querySelectorAll('.lmas')) b.addEventListener('click', () => verPortada(false));
 // Al abrir la página se ve el editor libre. Si el navegador solo recargó la misma pestaña (el iPhone lo hace al
 // volver de otra app), sigue donde estabas. El curso queda a un toque en «📚 Aprender».
 try { if (!sessionStorage.getItem('taller-sesion')) { sessionStorage.setItem('taller-sesion', '1'); if (S.nivel !== 'e') { if (S.idx >= 0) S.curso = {nivel: S.nivel, idx: S.idx}; S.nivel = 'e'; S.idx = LIBRE; guardar(); } } } catch (e) {}
@@ -4120,13 +4156,14 @@ function usarCM(){
   // Tocar una línea de código sigue poniendo el cursor ahí.
   let toque = null;
   document.addEventListener('touchstart', e => {
-    toque = e.touches && e.touches.length === 1 ? {x: e.touches[0].clientX, y: e.touches[0].clientY, t: e.target} : null;
+    toque = e.touches && e.touches.length === 1 ? {x: e.touches[0].clientX, y: e.touches[0].clientY, t: e.target, ms: Date.now()} : null;
   }, {passive: true, capture: true});
   document.addEventListener('touchend', e => {
     const t0 = toque; toque = null;
     if (!t0 || !cm.hasFocus() || !e.changedTouches || !e.changedTouches.length) return;
     const c = e.changedTouches[0];
     if (Math.abs(c.clientX - t0.x) > 10 || Math.abs(c.clientY - t0.y) > 10) return;  // fue un deslizamiento
+    if (Date.now() - t0.ms > 350) return;  // mantuvo apretado: es para el menú de pegar/seleccionar, no para esconder el teclado
     const el = t0.t && t0.t.closest ? t0.t : t0.t && t0.t.parentElement;
     if (!el || el.closest('#sym, #herrA, #menuT, #comp, #hintnav, .CodeMirror-hints, input, textarea, select, label, [contenteditable="true"]:not(.CodeMirror *)')) return;
     if (el.closest('.CodeMirror')) {
