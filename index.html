@@ -140,6 +140,7 @@ pre.out form.pide{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;mar
 pre.out form.pide .pmsg{white-space:pre-wrap}
 pre.out form.pide.repl{flex-wrap:nowrap;gap:0;margin:2px 0}
 .sqlcaja{margin:4px 0 10px;white-space:normal}
+pre.out iframe.vista{display:block;width:100%;height:360px;border:1px solid #2f3742;border-radius:8px;background:#fff;margin:4px 0 8px}
 .sqlcaja table.sqlt{border-collapse:collapse;font:13px "JetBrains Mono",monospace;display:block;overflow-x:auto;max-width:100%}
 .sqlt th,.sqlt td{border:1px solid #2f3742;padding:4px 9px;text-align:left;white-space:nowrap}
 .sqlt th{background:#1a1f27;color:#9ecbff;font-weight:600}
@@ -214,6 +215,9 @@ h1::after{content:"";display:inline-block;width:.5em;height:1em;margin-left:5px;
 .seg button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:inset 0 -2px var(--blue)}
 #lpy::before,#ljs::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px;vertical-align:0}
 #lpy::before{background:#3572a5}#ljs::before{background:#f1e05a}
+.lmas::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px;vertical-align:0}
+.lmas[data-l=sql]::before{background:#e38c00}.lmas[data-l=ts]::before{background:#3178c6}.lmas[data-l=jsx]::before{background:#61dafb}
+.seg:has(.lmas){overflow-x:auto;scrollbar-width:none;max-width:100%}.seg:has(.lmas) button{white-space:nowrap;flex:none;padding-left:10px;padding-right:10px}
 .niv{background:none;border:0;border-radius:0;gap:4px;scrollbar-width:none}
 .niv::-webkit-scrollbar{display:none}
 .niv button{flex:none;border:1px solid var(--edge);border-radius:999px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;min-height:36px;padding:6px 14px}
@@ -324,7 +328,30 @@ body.ide #prBox:not([hidden]){position:fixed;left:0;right:0;bottom:0;max-height:
 .ghTira[hidden],body.teclado .ghTira{display:none}
 .derTira{left:auto;right:0;top:30%;border-left:1px solid var(--edge);border-right:0;border-radius:12px 0 0 12px;background:#1d5a43}
 .derTira small{transform:none}
-#sqlVelo{z-index:999}
+#sqlVelo,#iaVelo{z-index:999}
+.iaTira{top:calc(30% + 84px);background:#5b3a8c}
+.iap .iabox{flex:1;overflow:auto;padding:10px 12px;display:flex;flex-direction:column;gap:10px}
+.iap .iacfg{padding:12px;border-bottom:1px solid #2f3742;color:#e6e9ee;font-size:14px;line-height:1.45}
+.iap .iacfg input,.iap .iacfg select,.iap .iapie textarea{width:100%;box-sizing:border-box;font:16px "JetBrains Mono",monospace;color:#e6e9ee;background:#1a1f27;border:1px solid #2f3742;border-radius:8px;padding:8px 10px;margin:6px 0}
+.iap .iacfg label{display:block;margin-top:8px;color:#8b949e;font-size:13px}
+.iap .iacfg .fila{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.iap .plegar{width:auto;padding:0 12px;white-space:nowrap}
+.iamsg{border-radius:10px;padding:9px 11px;font-size:15px;line-height:1.45;color:#e6e9ee;white-space:pre-wrap;word-wrap:break-word}
+.iamsg.yo{background:#1f3b6e;align-self:flex-end;max-width:88%}
+.iamsg.ia{background:#161b22;border:1px solid #2f3742}
+.iamsg.err{background:#3d1d1d;border:1px solid #ff7b72}
+.iamsg pre{white-space:pre;overflow-x:auto;background:#0e1116;border:1px solid #2f3742;border-radius:8px;padding:8px;margin:6px 0 2px;font:13px "JetBrains Mono",monospace}
+.iamsg code{font:13px "JetBrains Mono",monospace;background:#0e1116;border-radius:4px;padding:1px 4px}
+.iamsg .iabot{display:flex;gap:6px;margin-bottom:6px}
+.iamsg .iabot button{font-size:13px;min-height:32px}
+.iamsg .iacosto{display:block;font-size:11px;color:#8b949e;margin-top:6px}
+.iarap{display:flex;gap:6px;flex-wrap:wrap;padding:8px 12px 0}
+.iarap button{font-size:13px;min-height:34px}
+.iapie{padding:6px 12px 12px;border-top:1px solid #2f3742;padding-bottom:max(12px,env(safe-area-inset-bottom))}
+.iapie .ctx{font-size:12px;color:#8b949e}
+.iapie .fila{display:flex;gap:8px;align-items:flex-end}
+.iapie textarea{resize:none;min-height:44px;max-height:30vh;margin:4px 0 0}
+.iapie .btn{min-height:44px}
 .ghVelo{position:fixed;inset:0;z-index:51;background:rgba(0,0,0,.45)}
 .gh{position:fixed;top:0;left:0;bottom:0;width:min(92vw,400px);z-index:52;display:flex;flex-direction:column;background:var(--bg);border-right:1px solid var(--edge);box-shadow:12px 0 40px rgba(0,0,0,.6);animation:ghEntra .2s ease-out;padding-bottom:env(safe-area-inset-bottom)}
 @keyframes ghEntra{from{transform:translateX(-100%)}}
@@ -406,9 +433,10 @@ body .CodeMirror-hints{z-index:70;max-height:50vh;overflow-y:auto;-webkit-overfl
 #sym .pred.vacio{min-width:0;width:0;padding:0;margin-left:-8px;opacity:0;pointer-events:none;overflow:hidden}
 #sym .symP.nada+.sep{display:none}
 @media(prefers-reduced-motion:reduce){#sym .pred{transition:none}}
-#sym .tabS{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:60px;padding:0 8px}
+#sym .tabS,#sym .pegB{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:60px;padding:0 8px}
+#sym .pegB b{font:400 20px/1 system-ui,sans-serif}
 #sym .tabS b{font:700 26px/1 system-ui,sans-serif}
-#sym .tabS small{font:700 10px/1 system-ui,sans-serif;opacity:.8}
+#sym .tabS small,#sym .pegB small{font:700 10px/1 system-ui,sans-serif;opacity:.8}
 #sym .tabS[hidden]{display:none}
 #sym .movB{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:64px;padding:0 10px;touch-action:none;background:#26324a;color:#9cc0ff}
 #sym .movB.activo{background:var(--blue);color:#fff}
@@ -581,6 +609,9 @@ body.solo .planB{background:#0f2a57;border-color:var(--blue);color:#fff}
   <div class="seg" role="group" aria-label="Lenguaje">
     <button id="lpy" aria-pressed="true">Python</button>
     <button id="ljs" aria-pressed="false">JavaScript</button>
+    <button class="lmas" data-l="sql" aria-pressed="false" title="SQL con SQLite: abre el editor libre con un ejemplo">SQL</button>
+    <button class="lmas" data-l="ts" aria-pressed="false" title="TypeScript: abre el editor libre con un ejemplo">TypeScript</button>
+    <button class="lmas" data-l="jsx" aria-pressed="false" title="React: abre el editor libre con un componente de ejemplo">React</button>
   </div>
   <button class="btn planB" id="planB">📚 Plan de estudio</button>
   <div class="seg niv" role="group" aria-label="Nivel" id="niv">
@@ -670,6 +701,8 @@ body.solo .planB{background:#0f2a57;border-color:var(--blue);color:#fff}
   <!-- Pestañas del borde derecho: SQL arriba (la de IA va abajo, cuando exista) -->
   <button type="button" class="ghTira derTira" id="sqlTira" aria-label="Abrir la base de datos (SQL)" title="SQL: tablas, columnas, relaciones; crear, bajar y abrir la base" aria-expanded="false" hidden><span aria-hidden="true">‹</span><small>SQL</small></button>
   <div class="ghVelo" id="sqlVelo" hidden></div>
+  <button type="button" class="ghTira derTira iaTira" id="iaTira" aria-label="Abrir la ayuda con IA" title="IA: preguntale sobre tu código y tus errores" aria-expanded="false"><span aria-hidden="true">‹</span><small>IA</small></button>
+  <div class="ghVelo" id="iaVelo" hidden></div>
   <section class="gh" id="gh" aria-label="GitHub" hidden>
     <div class="gh-h"><b>GitHub</b><span class="gh-donde" id="ghDonde" data-no-tr></span><button type="button" class="cuad" id="ghCerrar" aria-label="Cerrar el panel de GitHub" title="Cerrar">‹</button></div>
     <div class="gh-cuerpo">
@@ -1295,7 +1328,7 @@ onmessage = async ev => {
       const dir = p => p.includes('/') ? p.slice(0, p.lastIndexOf('/')) : '';
       const req = desde => nombre => {
         if (!/^\\.\\.?\\//.test(nombre)) throw new Error('Acá solo se pueden traer archivos del proyecto, por ejemplo require("./utils.js")');
-        const p = norm(dir(desde) + '/' + nombre), c = [p, p + '.js', p + '.json', p + '/index.js'].find(x => x in files);
+        const p = norm(dir(desde) + '/' + nombre), c = [p, p + '.js', p + '.ts', p + '.json', p + '/index.js', p + '/index.ts'].find(x => x in files);
         if (!c) throw new Error('No existe el archivo ' + p);
         if (cache[c]) return cache[c].exports;
         const module = cache[c] = {exports: {}};
@@ -1401,6 +1434,7 @@ function pintarSym(){
 // ⌨ abre o esconde el teclado. ◂▸ mueve el cursor: tocá un lado para correrlo una letra, o deslizá el dedo
 // encima (izquierda y derecha por letras, arriba y abajo por líneas), como el trackpad del teclado del celu.
 $('sym').innerHTML = '<button type="button" class="tecB" id="tecB" data-a="tec" aria-label="Mostrar el teclado" title="Mostrar el teclado" hidden>⌨</button>'
+  + '<button type="button" class="pegB" id="pegB" data-a="peg" aria-label="Pegar lo que copiaste" title="Pegar lo que copiaste"><b>📋</b><small>Pegar</small></button>'
   + '<button type="button" class="movB" id="movB" aria-label="Mover el cursor: tocá un lado o deslizá" title="Mover el cursor: tocá un lado o deslizá"><span>◂</span><span>▸</span></button>'
   + '<span class="symP nada" id="symP" aria-label="Lo que probablemente sigue"><button type="button" class="pred vacio" disabled></button><button type="button" class="pred vacio" disabled></button></span><span class="sep"></span>'
   + '<span class="symL" id="symL"></span>';
@@ -1419,7 +1453,7 @@ $('sym').addEventListener('pointerdown', e => { if (e.target.closest('button')) 
 $('sym').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.id === 'movB') return;
   if (b.classList.contains('pred')) { usarPred(+b.dataset.k); return; }
-  if (b.dataset.a) { ({des: deshacer, reh: rehacer, gua: guardarYa, tec: () => ed.alternarTeclado && ed.alternarTeclado()})[b.dataset.a](); return; }
+  if (b.dataset.a) { ({des: deshacer, reh: rehacer, gua: guardarYa, tec: () => ed.alternarTeclado && ed.alternarTeclado(), peg: pegarBoton})[b.dataset.a](); return; }
   const s = SYM[+b.dataset.i];
   // con el editor del celu, ⇥ salta al siguiente lugar de la plantilla o tabula hasta la próxima columna, y ⇤ saca sangría
   if (s[0] === '⇥' && ed.tabular) { ed.tabular(); return; }
@@ -1521,6 +1555,17 @@ function insertar(t, atras){
 let repintarComp = () => {};
 function marcarMod(p){ if (!P.mod) P.mod = {}; if (P.mod[p]) return; P.mod[p] = true; guardarP(); pintarTabs(); repintarComp(); }
 function cambio(){ if (PROY()) { if (P.activo) { ponerArchivo(P.activo, ed.value); marcarMod(P.activo); } return; } S.codes[clave()] = ed.value; guardar(); }
+// 📋 Pegar: en el iPhone el menú de pegar a veces no sale dentro del editor. El celu muestra un globito
+// "Pegar" para confirmar: tocalo y el texto entra donde está el cursor.
+async function pegarBoton(){
+  if (!navigator.clipboard || !navigator.clipboard.readText) { estado.textContent = 'Este navegador no deja pegar con el botón: mantené apretado en el código y elegí Pegar.'; return; }
+  try {
+    const t = await navigator.clipboard.readText();
+    if (!t) { estado.textContent = 'No hay nada copiado para pegar.'; return; }
+    insertar(t.replace(/\r/g, ''), 0); limpiarCodigo(); cambio();
+    estado.textContent = 'Pegado.';
+  } catch (e) { estado.textContent = 'No se pudo pegar: si apareció el globito "Pegar", tocalo. Si no, mantené apretado en el código.'; }
+}
 // El iPhone y el copiar/pegar meten espacios raros, tabs y comillas curvas: Python no los acepta.
 function limpiarCodigo(){
   if (LANG() === 'txt') return;  // en notas y textos, las comillas curvas y los tabs pueden ser a propósito
@@ -1549,7 +1594,7 @@ const GK = 'taller-github-v1', TK = 'gh-token-taller';
 let GHP = null;  // el panel de GitHub (se arma más abajo)
 const PROY = () => S.nivel === 'e';
 const extDe = p => (p.match(/\.([a-z0-9]+)$/i) || [])[1]?.toLowerCase() || '';
-const langDe = p => ({py: 'py', js: 'js', sql: 'sql'})[extDe(p)] || 'txt';
+const langDe = p => ({py: 'py', js: 'js', sql: 'sql', ts: 'ts', tsx: 'tsx', jsx: 'jsx'})[extDe(p)] || 'txt';
 const deCurso = l => l === 'py' || l === 'js';   // S.lang es el lenguaje del curso: SQL no lo cambia
 const LANG = () => PROY() && P.activo ? langDe(P.activo) : S.lang;
 const base = p => p.slice(p.lastIndexOf('/') + 1);
@@ -1883,7 +1928,7 @@ function pintarTabs0(){
     + `<button type="button" class="tabx" data-p="${esc(p)}" aria-label="Cerrar ${esc(base(p))}">×</button></span>`).join('')
     || '<span class="tab vacia">Abrí un archivo del explorador</span>';
   const l = LANG();
-  $('cmd').textContent = !P.activo ? '' : l === 'py' ? 'python ' + P.activo : l === 'js' ? 'node ' + P.activo : l === 'sql' ? 'sqlite3 ' + P.activo : 'cat ' + P.activo;
+  $('cmd').textContent = !P.activo ? '' : l === 'py' ? 'python ' + P.activo : l === 'js' ? 'node ' + P.activo : l === 'sql' ? 'sqlite3 ' + P.activo : l === 'ts' ? 'node ' + P.activo : l === 'tsx' || l === 'jsx' ? 'npm run dev  # ' + P.activo : 'cat ' + P.activo;
 }
 // En el editor libre, el botón de arriba invita a aprender el lenguaje del archivo abierto; en el curso, abre el plan.
 function pintarPlanB(){
@@ -1900,7 +1945,8 @@ function mostrarArchivo(){
   hist = []; marcar();
   document.body.classList.toggle('js', LANG() === 'js');
   $('lpy').setAttribute('aria-pressed', LANG() === 'py'); $('ljs').setAttribute('aria-pressed', LANG() === 'js');
-  $('stLang').textContent = {py: WEB ? 'Python 3.12' : 'Python', js: 'JavaScript', sql: 'SQLite', txt: 'Texto'}[LANG()];
+  for (const b of document.querySelectorAll('.lmas')) b.setAttribute('aria-pressed', b.dataset.l === 'jsx' ? /^(jsx|tsx)$/.test(LANG()) : LANG() === b.dataset.l);
+  $('stLang').textContent = {py: WEB ? 'Python 3.12' : 'Python', js: 'JavaScript', sql: 'SQLite', ts: 'TypeScript', tsx: 'React + TypeScript', jsx: 'React', txt: 'Texto'}[LANG()];
   $('probar').disabled = !hay || LANG() === 'txt';
   $('pasos').hidden = !(WEB && LANG() === 'py'); cerrarPasos();
   pintarTabs(); pintarArbol(); pintarPlanB();
@@ -2382,6 +2428,7 @@ function pintar(){
   const ej = EJ[S.idx];
   document.body.classList.toggle('js', S.lang === 'js');
   $('lpy').setAttribute('aria-pressed', S.lang === 'py'); $('ljs').setAttribute('aria-pressed', S.lang === 'js');
+  if (!PROY()) for (const b of document.querySelectorAll('.lmas')) b.setAttribute('aria-pressed', 'false');
   $('tit').textContent = ej ? (S.idx + 1) + '. ' + ej.t : (S.nivel === 'e' ? 'Editor libre' : 'Modo libre');
   $('stLang').textContent = S.lang === 'py' ? (WEB ? 'Python 3.12' : 'Python') : 'JavaScript';
   $('stNiv').textContent = {b: 'Principiante', i: 'Intermedio', a: 'Avanzado', x: 'Experto', d: 'Desafíos', e: 'Editor libre'}[S.nivel || 'b'];
@@ -2631,6 +2678,7 @@ function armarPanelSQL(){
 function verPanelSQL(si){
   armarPanelSQL();
   panelSQL.classList.toggle('abierto', si);
+  if (si && IA.panel && IA.panel.classList.contains('abierto')) verPanelIA(false);
   $('sqlVelo').hidden = !si; $('sqlTira').setAttribute('aria-expanded', String(si));
   if (si) { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); pedirSQL('sqlver'); }
 }
@@ -2728,6 +2776,270 @@ function pedirSQL(modo){
   };
   w.postMessage({lang: 'sql', modo, db: baseParaW('sql')});
 }
+// ---------- IA: preguntale sobre tu código. Con tu clave de Claude (API de Anthropic) o con Ollama en esta compu ----------
+// La clave se guarda solo en este dispositivo, con un nombre que NO empieza con 'taller' para que no viaje en la copia 💾.
+const IA_CLAVE = 'iaClaveTallerCodigo', IA_CFG = 'taller-ia';
+const IA_MODELOS = [
+  ['claude-opus-5-5', 'Claude Opus 5.5 (el que mejor explica)', 4, 20],
+  ['claude-sonnet-5-5', 'Claude Sonnet 5.5 (rápido)', 2, 10],
+  ['claude-haiku-5-5', 'Claude Haiku 5.5 (el más barato)', 0.10, 0.50]];
+const IA = {charla: [], ocupado: false, panel: null, sdk: null};
+const iaCfg = () => { try { return Object.assign({prov: 'claude', modelo: 'claude-opus-5-5', ollama: 'http://localhost:11434', omodelo: ''}, JSON.parse(localStorage.getItem(IA_CFG) || '{}')); } catch (e) { return {prov: 'claude', modelo: 'claude-opus-5-5', ollama: 'http://localhost:11434', omodelo: ''}; } };
+const iaGuardarCfg = c => { try { localStorage.setItem(IA_CFG, JSON.stringify(c)); } catch (e) {} };
+const iaClave = () => { try { return localStorage.getItem(IA_CLAVE) || ''; } catch (e) { return ''; } };
+function armarPanelIA(){
+  if (IA.panel) return IA.panel;
+  const pn = IA.panel = document.createElement('aside'); pn.id = 'iaPanel'; pn.className = 'sqlp iap'; pn.setAttribute('aria-label', 'Ayuda con IA');
+  pn.innerHTML = '<div class="sqlph"><b>✨ Ayuda con IA</b><button type="button" class="plegar" id="iaNueva" title="Empezar una charla nueva">Nueva</button>'
+    + '<button type="button" class="plegar" id="iaAjustes" aria-label="Ajustes de la IA" title="Clave y modelo">⚙</button><button type="button" class="plegar" id="iaCerrar" aria-label="Cerrar">✕</button></div>'
+    + '<div class="iacfg" id="iaCfg" hidden></div><div class="iabox" id="iaBox"></div>'
+    + '<div class="iarap" id="iaRap"><button type="button" class="plegar" data-p="Explicame el error de la consola: qué pasó, en qué línea y cómo lo arreglo.">🩹 Explicame el error</button>'
+    + '<button type="button" class="plegar" data-p="¿Qué hace mi código? Explicámelo paso a paso, simple.">🔍 ¿Qué hace mi código?</button>'
+    + '<button type="button" class="plegar" data-p="Dame solo una pista para seguir, sin la solución entera.">💡 Una pista</button></div>'
+    + '<form class="iapie" id="iaForm"><div class="ctx" id="iaCtx"></div><div class="fila"><textarea id="iaTxt" rows="1" placeholder="Preguntá algo sobre tu código…" aria-label="Tu pregunta"></textarea>'
+    + '<button class="btn pri" type="submit" id="iaEnviar">Enviar</button></div></form>';
+  document.body.appendChild(pn);
+  $('iaCerrar').addEventListener('click', () => verPanelIA(false));
+  $('iaAjustes').addEventListener('click', () => pintarCfgIA(!$('iaCfg').hidden ? false : true));
+  $('iaNueva').addEventListener('click', () => { IA.charla = []; $('iaBox').textContent = ''; saludoIA(); });
+  $('iaRap').addEventListener('click', e => { const b = e.target.closest('button[data-p]'); if (b) preguntarIA(b.dataset.p); });
+  $('iaForm').addEventListener('submit', e => { e.preventDefault(); const t = $('iaTxt').value.trim(); if (t) { $('iaTxt').value = ''; preguntarIA(t); } });
+  $('iaTxt').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !matchMedia('(pointer: coarse)').matches) { e.preventDefault(); $('iaForm').requestSubmit(); } });
+  let x0 = null;
+  pn.addEventListener('touchstart', e => { x0 = e.target.closest('pre, textarea, .iabox') ? null : e.touches[0].clientX; }, {passive: true});
+  pn.addEventListener('touchmove', e => { if (x0 !== null && e.touches[0].clientX - x0 > 70) { x0 = null; verPanelIA(false); } }, {passive: true});
+  saludoIA();
+  return pn;
+}
+function saludoIA(){
+  const c = iaCfg();
+  if ((c.prov === 'claude' && !iaClave()) || (c.prov === 'ollama' && !c.omodelo)) { pintarCfgIA(true); return; }
+  mensajeIA('ia', 'Hola. Preguntame lo que quieras sobre tu código: te mando también el archivo abierto y lo último de la consola, así veo lo mismo que vos.');
+}
+function pintarCfgIA(si){
+  const box = $('iaCfg'); box.hidden = !si; if (!si) return;
+  const c = iaCfg(), clave = iaClave();
+  box.innerHTML = '<label>¿Con qué IA?</label><select id="iaProv"><option value="claude">Claude, con tu clave (anda en el celu)</option><option value="ollama">Ollama en esta compu (gratis, solo en la PC)</option></select>'
+    + '<div id="iaCfgClaude"><p>Necesitás una <b>clave de la API de Anthropic</b>. Se paga aparte de claude.ai, solo por lo que uses: una pregunta cuesta centavos. Sacala en <b>console.anthropic.com</b> → API Keys, y ponele un <b>límite de gasto</b>.</p>'
+    + '<label>Tu clave (queda guardada solo en este dispositivo)</label><input id="iaClave" type="password" autocomplete="off" placeholder="sk-ant-…">'
+    + '<label>Modelo</label><select id="iaModelo">' + IA_MODELOS.map(m => '<option value="' + m[0] + '">' + m[1] + '</option>').join('') + '</select></div>'
+    + '<div id="iaCfgOllama"><p>Ollama tiene que estar abierto en esta compu y aceptar esta página: cerralo y abrilo con <code>OLLAMA_ORIGINS=' + esc(location.origin) + '</code>. Desde el celu no anda (la página es https y la compu no).</p>'
+    + '<label>Dirección de Ollama</label><input id="iaOllama"><label>Modelo de Ollama</label><select id="iaOModelo"><option value="">(tocá Buscar modelos)</option></select>'
+    + '<div class="fila"><button type="button" class="plegar" id="iaBuscar">Buscar modelos</button></div></div>'
+    + '<div class="fila"><button type="button" class="btn pri" id="iaGuardar">Guardar</button>' + (clave ? '<button type="button" class="plegar" id="iaBorrarClave">Borrar mi clave</button>' : '') + '</div>';
+  $('iaProv').value = c.prov; $('iaModelo').value = c.modelo; $('iaOllama').value = c.ollama;
+  if (c.omodelo) { const o = document.createElement('option'); o.value = o.textContent = c.omodelo; $('iaOModelo').appendChild(o); $('iaOModelo').value = c.omodelo; }
+  if (clave) $('iaClave').placeholder = 'Ya guardaste una (…' + clave.slice(-4) + '). Dejalo vacío para no cambiarla.';
+  const ver = () => { $('iaCfgClaude').hidden = $('iaProv').value !== 'claude'; $('iaCfgOllama').hidden = $('iaProv').value !== 'ollama'; };
+  $('iaProv').addEventListener('change', ver); ver();
+  $('iaBuscar').addEventListener('click', async () => {
+    try {
+      const r = await fetch($('iaOllama').value.replace(/\/$/, '') + '/api/tags'); const d = await r.json();
+      const sel = $('iaOModelo'); sel.textContent = '';
+      for (const m of d.models || []) { const o = document.createElement('option'); o.value = o.textContent = m.name; sel.appendChild(o); }
+      if (!sel.options.length) sel.innerHTML = '<option value="">(Ollama no tiene modelos)</option>';
+    } catch (e) { mensajeIA('err', 'No pude hablar con Ollama en ' + $('iaOllama').value + '. ¿Está abierto y con OLLAMA_ORIGINS?'); }
+  });
+  $('iaGuardar').addEventListener('click', () => {
+    const n = {prov: $('iaProv').value, modelo: $('iaModelo').value, ollama: $('iaOllama').value.trim() || 'http://localhost:11434', omodelo: $('iaOModelo').value};
+    const k = $('iaClave').value.trim();
+    if (k) { try { localStorage.setItem(IA_CLAVE, k); } catch (e) {} }
+    if (n.prov === 'claude' && !iaClave()) { $('iaClave').focus(); return; }
+    iaGuardarCfg(n); pintarCfgIA(false);
+    if (!IA.charla.length && !$('iaBox').children.length) saludoIA();
+  });
+  if ($('iaBorrarClave')) $('iaBorrarClave').addEventListener('click', () => { try { localStorage.removeItem(IA_CLAVE); } catch (e) {} pintarCfgIA(true); });
+}
+function verPanelIA(si){
+  armarPanelIA();
+  IA.panel.classList.toggle('abierto', si);
+  $('iaVelo').hidden = !si; $('iaTira').setAttribute('aria-expanded', String(si));
+  if (si) { if (panelSQL && panelSQL.classList.contains('abierto')) verPanelSQL(false); pintarCtxIA(); }
+}
+// Lo que ve la IA: el archivo abierto (o el ejercicio) y lo último de la consola
+function contextoIA(){
+  const nombre = PROY() ? (P.activo || 'sin archivo') : 'ejercicio', lang = LANG();
+  const ej = !PROY() && EJ[S.idx] ? $('enun').innerText.trim().slice(0, 1500) : '';
+  const cons = textoES(out) === 'Todavía no corriste nada.' ? '' : out.innerText.trim().slice(-3000);
+  return {nombre, lang, codigo: ed.value.slice(0, 20000), ej, cons};
+}
+function pintarCtxIA(){ const c = contextoIA(); $('iaCtx').textContent = '📎 Va con tu pregunta: ' + c.nombre + (c.cons ? ' y la consola' : '') + (c.ej ? ' y la tarea del ejercicio' : ''); }
+const LENG = {py: 'Python', js: 'JavaScript', sql: 'SQL (SQLite)', ts: 'TypeScript', tsx: 'React con TypeScript', jsx: 'React', txt: 'texto'};
+function promptIA(){
+  const idioma = {es: 'castellano rioplatense (vos)', en: 'English', pt: 'português'}[document.documentElement.lang] || 'castellano';
+  return 'Sos el ayudante del Taller de código, una app para aprender a programar desde el celular. Quien te escribe está aprendiendo: '
+    + 'respondé en ' + idioma + ', corto, claro y con palabras simples; la pantalla es chica. Si hay un error, decí en qué línea está, por qué pasa y cómo arreglarlo. '
+    + 'Si te pide una pista, dale solo una pista, no la solución. Cuando propongas un cambio, mostrá el archivo completo ya arreglado en un solo bloque de código, '
+    + 'así lo puede poner en el editor con un botón. El código corre en el navegador: Python con Pyodide, JavaScript en un worker, SQL con SQLite, TypeScript traducido a JavaScript (sin chequeo de tipos) y React 19 en una vista aparte (export default del componente).';
+}
+function mensajeIA(tipo, txt){
+  const d = document.createElement('div'); d.className = 'iamsg ' + tipo;
+  if (tipo === 'ia') pintarMdIA(d, txt); else d.textContent = txt;
+  $('iaBox').appendChild(d); $('iaBox').scrollTop = $('iaBox').scrollHeight; return d;
+}
+// Markdown chico: bloques ``` con botones, `código` y **negrita**. Todo con textContent: nada de HTML que venga de afuera.
+function pintarMdIA(d, txt){
+  d.textContent = '';
+  const partes = txt.split(/```[\w+-]*\n?/);
+  partes.forEach((t, i) => {
+    if (i % 2) {
+      const cod = t.replace(/\n$/, ''), caja = document.createElement('div');
+      const pre = document.createElement('pre'); pre.textContent = cod;
+      const bot = document.createElement('div'); bot.className = 'iabot';
+      const cp = document.createElement('button'); cp.type = 'button'; cp.className = 'plegar'; cp.textContent = '📋 Copiar';
+      cp.addEventListener('click', () => { navigator.clipboard.writeText(cod).then(() => { cp.textContent = '✔ Copiado'; }, () => {}); });
+      const po = document.createElement('button'); po.type = 'button'; po.className = 'plegar'; po.textContent = '↳ Poner en el editor';
+      po.addEventListener('click', () => {
+        if (!po.classList.contains('seguro')) { po.classList.add('seguro'); po.textContent = '¿Reemplazo tu archivo? Tocá de nuevo'; setTimeout(() => { po.classList.remove('seguro'); po.textContent = '↳ Poner en el editor'; }, 3000); return; }
+        ed.value = cod; cambio(); po.classList.remove('seguro'); po.textContent = '✔ Puesto (↶ no lo deshace: copiá antes si querés)'; estado.textContent = 'La IA cambió tu código. Tocá ▶ para probarlo.';
+      });
+      bot.append(cp, po); caja.append(pre, bot); d.appendChild(caja);
+    } else {
+      for (const [j, trozo] of t.split(/(`[^`\n]+`|\*\*[^*\n]+\*\*)/).entries()) {
+        if (j % 2 && trozo[0] === '`') { const c = document.createElement('code'); c.textContent = trozo.slice(1, -1); d.appendChild(c); }
+        else if (j % 2) { const b = document.createElement('b'); b.textContent = trozo.slice(2, -2); d.appendChild(b); }
+        else if (trozo) d.appendChild(document.createTextNode(trozo));
+      }
+    }
+  });
+}
+async function preguntarIA(pregunta){
+  if (IA.ocupado) return;
+  const c = iaCfg();
+  if (c.prov === 'claude' && !iaClave()) { pintarCfgIA(true); return; }
+  if (c.prov === 'ollama' && !c.omodelo) { pintarCfgIA(true); return; }
+  const x = contextoIA();
+  const texto = 'Archivo abierto: ' + x.nombre + ' (' + (LENG[x.lang] || x.lang) + ')\n```\n' + x.codigo + '\n```\n'
+    + (x.ej ? 'Tarea del ejercicio:\n' + x.ej + '\n' : '') + (x.cons ? 'Lo último de la consola:\n```\n' + x.cons + '\n```\n' : 'La consola está vacía.\n')
+    + '\nPregunta: ' + pregunta;
+  mensajeIA('yo', pregunta);
+  IA.charla.push({role: 'user', content: texto});
+  if (IA.charla.length > 12) IA.charla.splice(0, IA.charla.length - 12);
+  const burbuja = mensajeIA('ia', '…pensando');
+  IA.ocupado = true; $('iaEnviar').disabled = true;
+  let acum = '';
+  const pintar = () => { pintarMdIA(burbuja, acum); $('iaBox').scrollTop = $('iaBox').scrollHeight; };
+  try {
+    if (c.prov === 'ollama') {
+      const r = await fetch(c.ollama.replace(/\/$/, '') + '/api/chat', {method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({model: c.omodelo, stream: true, messages: [{role: 'system', content: promptIA()}, ...IA.charla]})});
+      if (!r.ok) throw new Error('Ollama respondió ' + r.status);
+      const lec = r.body.getReader(), dec = new TextDecoder(); let resto = '';
+      for (;;) {
+        const {value, done} = await lec.read(); if (done) break;
+        resto += dec.decode(value, {stream: true});
+        const lineas = resto.split('\n'); resto = lineas.pop();
+        for (const l of lineas) if (l.trim()) { const j = JSON.parse(l); if (j.message && j.message.content) { acum += j.message.content; pintar(); } }
+      }
+    } else {
+      if (!IA.sdk) IA.sdk = (await import('https://esm.sh/@anthropic-ai/sdk@1.20.0')).default;
+      const Anthropic = IA.sdk;
+      const cliente = new Anthropic({apiKey: iaClave(), dangerouslyAllowBrowser: true});
+      const pedido = {model: c.modelo, max_tokens: 16000, system: promptIA(), messages: IA.charla, output_config: {effort: 'low'}};
+      // Si Claude rechaza la pregunta por seguridad, el servidor la reintenta solo con otro modelo (Haiku no lo tiene)
+      if (c.modelo !== 'claude-haiku-5-5') { pedido.betas = ['server-side-fallback-2026-07-01']; pedido.fallbacks = 'default'; }
+      const flujo = cliente.beta.messages.stream(pedido);
+      for await (const ev of flujo) if (ev.type === 'content_block_delta' && ev.delta.type === 'text_delta') { acum += ev.delta.text; pintar(); }
+      const fin = await flujo.finalMessage();
+      if (fin.stop_reason === 'refusal') acum += (acum ? '\n\n' : '') + '(La IA no quiso responder esto. Probá preguntarlo de otra forma.)';
+      if (fin.stop_reason === 'max_tokens') acum += '\n\n(Se cortó: la respuesta era muy larga.)';
+      const m = IA_MODELOS.find(z => z[0] === c.modelo), u = fin.usage || {};
+      if (m && u.input_tokens != null) {
+        const usd = ((u.input_tokens + (u.cache_creation_input_tokens || 0) + (u.cache_read_input_tokens || 0)) * m[2] + u.output_tokens * m[3]) / 1e6;
+        IA.costo = '≈ US$ ' + (usd < 0.01 ? usd.toFixed(4) : usd.toFixed(2)) + ' esta respuesta';
+      }
+    }
+    if (!acum.trim()) acum = '(La IA no devolvió texto.)';
+    IA.charla.push({role: 'assistant', content: acum});
+    pintar();
+    if (c.prov === 'claude' && IA.costo) { const s = document.createElement('small'); s.className = 'iacosto'; s.textContent = IA.costo; burbuja.appendChild(s); IA.costo = ''; }
+  } catch (e) {
+    IA.charla.pop();
+    burbuja.remove();
+    const st = e && e.status;
+    mensajeIA('err', st === 401 ? 'La clave no sirve (401). Revisala en ⚙.' : st === 429 ? 'Muchas preguntas seguidas o se terminó el saldo (429). Esperá un poco o revisá tu cuenta en console.anthropic.com.'
+      : st === 400 ? 'Claude no aceptó el pedido (400): ' + (e.message || '') : st >= 500 ? 'Claude tiene un problema ahora (' + st + '). Probá en un rato.'
+      : 'No pude hablar con la IA: ' + (e.message || e) + (navigator.onLine ? '' : ' (no hay señal)'));
+  } finally { IA.ocupado = false; $('iaEnviar').disabled = false; }
+}
+// ---------- TypeScript y React: Sucrase traduce a JavaScript (quita los tipos, no los revisa) ----------
+let SUCRASE = null;
+const REACT_V = '19.3.1';
+const cargarSucrase = async () => { if (!SUCRASE) SUCRASE = await import('https://esm.sh/sucrase@3.35.1'); return SUCRASE; };
+// modo 'node': para el worker (import → require). modo 'vista': para el navegador (se quedan los import).
+function aJS(codigo, nombre, modo){
+  const ext = (nombre.match(/\.(\w+)$/) || [])[1];
+  const tr = ext === 'ts' ? ['typescript'] : ext === 'tsx' ? ['typescript', 'jsx'] : ['jsx'];
+  if (modo === 'node') tr.push('imports');
+  return SUCRASE.transform(codigo, {transforms: tr, jsxRuntime: 'automatic', production: true, filePath: nombre}).code;
+}
+// Otro archivo con un error no frena al que corrés: falla recién si lo importás
+const aJSoError = (t, n, modo) => { try { return aJS(t, n, modo); } catch (e) { return 'throw new SyntaxError(' + JSON.stringify(n + ': ' + errorTS(e).replace(/^SyntaxError: (Error transforming [^:]+: )?/, '')) + ');'; } };
+const errorTS = e => 'SyntaxError: ' + String(e.message || e).replace(/\((\d+):(\d+)\)/, '(línea $1)');
+let VISTA = null;
+function espiaVista(ficha){
+  const ver = v => { if (typeof v === 'string') return v; if (v instanceof Error) return v.name + ': ' + v.message; try { return JSON.stringify(v); } catch (e) { return String(v); } };
+  const mandar = (t, a) => parent.postMessage({tallerVista: ficha, t, d: [].map.call(a, ver).join(' ')}, '*');
+  console.log = console.info = console.warn = function(){ mandar('out', arguments); };
+  console.error = function(){ mandar('err', arguments); };
+  addEventListener('error', e => { const m = String(e.message || '').replace(/^Uncaught /, ''); mandar('err', [/^\w*Error:/.test(m) ? m : (e.error && e.error.name ? e.error.name + ': ' : '') + m]); });
+  addEventListener('unhandledrejection', e => mandar('err', [ver(e.reason)]));
+}
+async function cargadorVista(principal, V){
+  const A = JSON.parse(document.getElementById('archivos').textContent), hechos = {};
+  const norm = p => { const r = []; for (const x of p.split('/')) { if (!x || x === '.') continue; if (x === '..') r.pop(); else r.push(x); } return r.join('/'); };
+  const dir = p => p.includes('/') ? p.slice(0, p.lastIndexOf('/')) : '';
+  const busca = (desde, esp) => { const p = norm(dir(desde) + '/' + esp); return [p, p + '.tsx', p + '.jsx', p + '.ts', p + '.js', p + '/index.tsx', p + '/index.jsx', p + '/index.js'].find(x => x in A); };
+  const npm = esp => esp === 'react' || esp.startsWith('react/') ? 'https://esm.sh/' + esp.replace(/^react/, 'react@' + V)
+    : esp.startsWith('react-dom') ? 'https://esm.sh/' + esp.replace(/^react-dom/, 'react-dom@' + V) + '?deps=react@' + V
+    : 'https://esm.sh/' + esp + '?deps=react@' + V + ',react-dom@' + V;
+  const url = (p, pila) => {
+    if (hechos[p]) return hechos[p];
+    if (pila.includes(p)) throw new Error('Los archivos se importan en círculo: ' + pila.concat(p).join(' → '));
+    const c = A[p].replace(/(\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(['"])([^'"\n]+)\2/g, (m, pre, q, esp) => {
+      if (/^\.\.?\//.test(esp)) { const r = busca(p, esp); if (!r) throw new Error('No existe el archivo ' + esp + ' (lo pide ' + p + ')'); return pre + q + url(r, pila.concat(p)) + q; }
+      if (/^(https?|data|blob):/.test(esp)) return m;
+      return pre + q + npm(esp) + q;
+    });
+    return hechos[p] = URL.createObjectURL(new Blob([c], {type: 'text/javascript'}));
+  };
+  try {
+    const m = await import(url(principal, []));
+    const raiz = document.getElementById('root');
+    if (typeof m.default === 'function' && !raiz.hasChildNodes()) {
+      const [R, D] = await Promise.all([import(npm('react')), import(npm('react-dom/client'))]);
+      D.createRoot(raiz).render(R.createElement(m.default));
+    }
+  } catch (e) { console.error(e); }
+}
+async function correrVista(){
+  if (!SUCRASE) {
+    estado.textContent = 'Cargando React…';
+    try { await cargarSucrase(); } catch (e) { estado.textContent = 'No pude cargar React (' + (e.message || e) + '). Revisá la conexión.'; return; }
+  }
+  const fuentes = PROY() ? Object.assign({}, P.files, {[P.activo]: ed.value}) : {[P.activo || 'App.jsx']: ed.value};
+  const archivos = {};
+  try { for (const [n, t] of Object.entries(fuentes)) if (/\.(jsx|tsx|ts|js)$/.test(n)) archivos[n] = n === P.activo ? aJS(t, n, 'vista') : aJSoError(t, n, 'vista'); }
+  catch (e) { out.textContent = ''; agregar(errorTS(e), true); estado.textContent = 'Hay un error: leelo abajo, dice la línea.'; return; }
+  out.textContent = '';
+  const ficha = Math.random().toString(36).slice(2), fr = document.createElement('iframe');
+  // sin allow-same-origin: tu código no puede leer lo guardado del taller (tu clave de IA, tu avance)
+  fr.setAttribute('sandbox', 'allow-scripts allow-modals allow-forms'); fr.className = 'vista'; fr.title = 'Vista de tu componente';
+  fr.srcdoc = '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+    + '<style>body{font-family:system-ui,sans-serif;margin:12px;color:#111;background:#fff}</style>'
+    + '<script>(' + espiaVista + ')(' + JSON.stringify(ficha) + ')<\/script></head><body><div id="root"></div>'
+    + '<script type="application/json" id="archivos">' + JSON.stringify(archivos).replace(/</g, '\\u003c') + '<\/script>'
+    + '<script type="module">(' + cargadorVista + ')(' + JSON.stringify(P.activo) + ', ' + JSON.stringify(REACT_V) + ')<\/script></body></html>';
+  VISTA = {fr, ficha};
+  out.appendChild(fr);
+  estado.textContent = 'Así se ve tu componente. Lo que muestre console.log sale abajo.';
+}
+addEventListener('message', e => {
+  const d = e.data;
+  if (!d || !VISTA || d.tallerVista !== VISTA.ficha || e.source !== VISTA.fr.contentWindow) return;
+  agregar(d.d, d.t === 'err', true);
+  if (d.t === 'err') estado.textContent = 'Hay un error: leelo abajo.';
+});
 // Consola interactiva (>>>): cuando el programa termina, se sigue escribiendo de a una línea,
 // con las variables del programa vivas. Una línea que abre un bloque pide más (...) hasta una línea vacía.
 const PROMPT = {buf: ''};
@@ -2805,9 +3117,24 @@ function correr(soloCargar, seguir, propio){
   if (corriendo && ENT.esperando) { const id = ENT.esperando; ENT.esperando = null; ENT.relanzar = true; mandarEntrada(id, null); return; }
   // propio: en un ejercicio, ▶ Correr lo corre como programa suelto, con tus respuestas y sin pruebas
   if (!soloCargar && !seguir) ENT = {resp: [], semilla: Math.floor(Math.random() * 2147483647), pide: null, propio: !!propio};
-  const lang = LANG(), ej = ENT.propio && !soloCargar ? null : EJ[S.idx];
+  let lang = LANG(); const ej = ENT.propio && !soloCargar ? null : EJ[S.idx];
   ENT.pide = null;
   if (lang === 'txt') { if (!soloCargar) estado.textContent = 'Este archivo no se corre. Abrí un archivo .py o .js para probarlo.'; return; }
+  if (lang === 'jsx' || lang === 'tsx') { if (!soloCargar) correrVista(); return; }
+  let codigo = ed.value, archivos = PROY() ? P.files : null;
+  if (lang === 'ts') {
+    if (soloCargar) return;
+    if (!SUCRASE) {
+      estado.textContent = 'Cargando TypeScript…';
+      cargarSucrase().then(() => correr(false, seguir, propio), e => { estado.textContent = 'No pude cargar TypeScript (' + (e.message || e) + '). Revisá la conexión.'; });
+      return;
+    }
+    try {
+      codigo = aJS(codigo, P.activo || 'main.ts', 'node');
+      if (archivos) { const a = {}; for (const [n, t] of Object.entries(archivos)) a[n] = n === P.activo ? codigo : /\.ts$/.test(n) ? aJSoError(t, n, 'node') : t; archivos = a; }
+    } catch (e) { out.textContent = ''; agregar(errorTS(e), true); estado.textContent = 'Hay un error: leelo abajo, dice la línea.'; return; }
+    lang = 'js';
+  }
   if (ej && ej.k && !soloCargar && !PROY()) return correrProg(ej);
   if (lang === 'py' && !WEB) return correrPy(soloCargar);
   if (corriendo) return;
@@ -2853,8 +3180,8 @@ function correr(soloCargar, seguir, propio){
     }
   };
   const conProy = PROY() && !soloCargar, correrReal = !!REAL;
-  w.postMessage({lang, code: soloCargar ? 'pass' : ed.value, fn: !soloCargar && ej ? fname(ej, lang) : '', tests: ej ? ej.c : [],
-    files: conProy ? P.files : null, main: conProy ? P.activo : '', entrada: ENT.resp, semilla: ENT.semilla,
+  w.postMessage({lang, code: soloCargar ? 'pass' : codigo, fn: !soloCargar && ej ? fname(ej, lang) : '', tests: ej ? ej.c : [],
+    files: conProy ? archivos : null, main: conProy ? P.activo : '', entrada: ENT.resp, semilla: ENT.semilla,
     vivo: VIVO_OK && !soloCargar ? {base: location.href, pre: Date.now().toString(36) + Math.random().toString(36).slice(2, 6)} : null,
     db: baseParaW(lang)});
 }
@@ -3063,6 +3390,12 @@ $('sqlVelo').addEventListener('click', () => verPanelSQL(false));
   $('sqlTira').addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, {passive: true});
   $('sqlTira').addEventListener('touchmove', e => { if (x0 !== null && x0 - e.touches[0].clientX > 30) { x0 = null; verPanelSQL(true); } }, {passive: true}); }
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && panelSQL && panelSQL.classList.contains('abierto')) verPanelSQL(false); });
+$('iaTira').addEventListener('click', () => verPanelIA(!(IA.panel && IA.panel.classList.contains('abierto'))));
+$('iaVelo').addEventListener('click', () => verPanelIA(false));
+{ let x0 = null;
+  $('iaTira').addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, {passive: true});
+  $('iaTira').addEventListener('touchmove', e => { if (x0 !== null && x0 - e.touches[0].clientX > 30) { x0 = null; verPanelIA(true); } }, {passive: true}); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && IA.panel && IA.panel.classList.contains('abierto')) verPanelIA(false); });
 
 // ---------- paso a paso (solo versión web, Python) ----------
 let PP = null, ppI = 0;
@@ -3124,6 +3457,20 @@ ed.addEventListener('input', () => { if (PP) { cerrarPasos(); estado.textContent
 $('niv').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.nivel = b.dataset.n; S.idx = S.nivel === 'e' ? LIBRE : 0; guardar(); pintar(); });
 $('lpy').addEventListener('click', () => { if (PROY()) return irALenguaje('py'); S.lang = 'py'; guardar(); pintar(); });
 $('ljs').addEventListener('click', () => { if (PROY()) return irALenguaje('js'); S.lang = 'js'; guardar(); pintar(); });
+// SQL, TypeScript y React no tienen curso todavía: llevan al editor libre con un archivo de ejemplo
+const EJEMPLO_L = {
+  sql: ['consultas.sql', '-- Tocá Probar: crea la tabla y la muestra. La base queda guardada (pestaña SQL a la derecha).\nCREATE TABLE IF NOT EXISTS amigos (nombre TEXT, edad INTEGER);\nINSERT INTO amigos VALUES (\'Ana\', 30), (\'Luis\', 25);\nSELECT * FROM amigos ORDER BY edad;\n'],
+  ts: ['main.ts', '// TypeScript: JavaScript con tipos. Tocá Probar.\ninterface Persona { nombre: string; edad: number }\n\nfunction saludar(p: Persona): string {\n  return `Hola ${p.nombre}, tenés ${p.edad} años`;\n}\n\nconst nombre: string = prompt("¿Cómo te llamás? ") ?? "";\nconsole.log(saludar({ nombre, edad: 30 }));\n'],
+  jsx: ['App.jsx', '// React: tocá Probar y tu componente aparece abajo.\nimport { useState } from "react";\n\nexport default function App() {\n  const [n, setN] = useState(0);\n  return (\n    <div>\n      <h1>Clics: {n}</h1>\n      <button onClick={() => setN(n + 1)}>Sumar</button>\n    </div>\n  );\n}\n']
+};
+for (const b of document.querySelectorAll('.lmas')) b.addEventListener('click', () => {
+  const l = b.dataset.l;
+  if (!PROY()) { S.nivel = 'e'; S.idx = LIBRE; guardar(); pintar(); }
+  const re = l === 'jsx' ? /\.(jsx|tsx)$/ : new RegExp('\\.' + l + '$');
+  const ya = P.abiertos.find(p => re.test(p)) || Object.keys(P.files).sort().find(p => re.test(p));
+  if (ya) return abrir(ya);
+  const [n, t] = EJEMPLO_L[l]; ponerArchivo(n, t, true); abrir(n);
+});
 $('sel').addEventListener('change', e => ir(+e.target.value));
 $('ant').addEventListener('click', () => ir(S.idx <= 0 ? (S.idx === 0 ? LIBRE : EJ.length - 1) : S.idx - 1));
 $('sig').addEventListener('click', () => ir(S.idx === LIBRE ? 0 : (S.idx + 1 < EJ.length ? S.idx + 1 : LIBRE)));
@@ -3520,6 +3867,7 @@ $('planB').title = tr('Inicio y plan de estudio');
 $('planB').addEventListener('click', () => { if (S.nivel === 'e') { const l = LANG(); if (l === 'py' || l === 'js') { S.lang = l; guardar(); } } verPortada(true); });
 $('idioma').addEventListener('change', () => setTimeout(() => { if (!$('portada').hidden) pintarPortada(); }, 0));
 for (const b of ['lpy', 'ljs']) $(b).addEventListener('click', () => setTimeout(() => { if (!$('portada').hidden) pintarPortada(); }, 0));
+for (const b of document.querySelectorAll('.lmas')) b.addEventListener('click', () => verPortada(false));
 // Al abrir la página se ve el editor libre. Si el navegador solo recargó la misma pestaña (el iPhone lo hace al
 // volver de otra app), sigue donde estabas. El curso queda a un toque en «📚 Aprender».
 try { if (!sessionStorage.getItem('taller-sesion')) { sessionStorage.setItem('taller-sesion', '1'); if (S.nivel !== 'e') { if (S.idx >= 0) S.curso = {nivel: S.nivel, idx: S.idx}; S.nivel = 'e'; S.idx = LIBRE; guardar(); } } } catch (e) {}
@@ -3547,7 +3895,7 @@ function cargarCM(){
   const css = u => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = B + u; document.head.appendChild(l); };
   const js = u => new Promise((ok, mal) => { const s = document.createElement('script'); s.src = B + u; s.onload = ok; s.onerror = mal; document.head.appendChild(s); });
   css('codemirror.min.css'); css('addon/hint/show-hint.min.css'); css('addon/fold/foldgutter.min.css');
-  js('codemirror.min.js').then(() => Promise.all(['mode/python/python.min.js', 'mode/javascript/javascript.min.js', 'mode/sql/sql.min.js', 'addon/hint/show-hint.min.js', 'addon/edit/matchbrackets.min.js', 'addon/edit/closebrackets.min.js'].map(js)
+  js('codemirror.min.js').then(() => Promise.all(['mode/python/python.min.js', 'mode/javascript/javascript.min.js', 'mode/sql/sql.min.js', 'mode/xml/xml.min.js', 'mode/jsx/jsx.min.js', 'addon/hint/show-hint.min.js', 'addon/edit/matchbrackets.min.js', 'addon/edit/closebrackets.min.js'].map(js)
     .concat(['addon/fold/foldcode.min.js', 'addon/fold/foldgutter.min.js', 'addon/fold/indent-fold.min.js', 'addon/fold/brace-fold.min.js'].map(u => js(u).catch(() => {})))))
     .then(() => { try { usarCM(); } catch (e) { console.warn('CodeMirror no arrancó', e); } }, () => {});
 }
@@ -3610,7 +3958,7 @@ const FUNCS = {
 const PLANTILLA_PREVIA = antes => ([clave, , modelo]) => { const i = modelo.indexOf(clave); return i > 0 && antes.endsWith(modelo.slice(0, i)) ? i : 0; };
 const SIN_DATOS = {py: new Set('lower upper items keys values pop reverse strip isdigit'.split(' ')), js: new Set('pop reverse toLowerCase toUpperCase'.split(' '))};
 function usarCM(){
-  const modo = () => ({py: 'python', js: 'javascript', sql: 'text/x-sqlite'})[LANG()] || null, sang = () => LANG() === 'py' ? 4 : 2;
+  const modo = () => ({py: 'python', js: 'javascript', sql: 'text/x-sqlite', ts: 'text/typescript', tsx: 'text/typescript-jsx', jsx: 'text/jsx'})[LANG()] || null, sang = () => LANG() === 'py' ? 4 : 2;
   const div = document.createElement('div'); div.id = 'cmw';
   ed.after(div); ed.closest('.mesa').classList.add('cm');
   const cm = CodeMirror(div, {value: ed.value, mode: modo(), lineNumbers: true, gutters: ['CodeMirror-linenumbers', 'CodeMirror-foldgutter'], foldGutter: !!CodeMirror.fold, foldOptions: {widget: ' ⋯ ', minFoldSize: 1}, indentUnit: sang(), tabSize: sang(), indentWithTabs: false, matchBrackets: true, autoCloseBrackets: true, lineWrapping: false, inputStyle: 'contenteditable', spellcheck: false, autocorrect: false, autocapitalize: false, viewportMargin: Infinity,
@@ -3665,7 +4013,7 @@ function usarCM(){
   let cm2 = null;
   ed.ponerComp = (texto, lang) => {
     if (!cm2) cm2 = CodeMirror($('compEd'), {value: '', readOnly: true, lineNumbers: true, gutters: ['CodeMirror-linenumbers', 'CodeMirror-foldgutter'], foldGutter: !!CodeMirror.fold, foldOptions: {widget: ' ⋯ ', minFoldSize: 1}, lineWrapping: false, inputStyle: 'contenteditable', spellcheck: false, autocorrect: false, autocapitalize: false, tabSize: 4});
-    cm2.setOption('mode', ({py: 'python', js: 'javascript', sql: 'text/x-sqlite'})[lang] || null);
+    cm2.setOption('mode', ({py: 'python', js: 'javascript', sql: 'text/x-sqlite', ts: 'text/typescript', tsx: 'text/typescript-jsx', jsx: 'text/jsx'})[lang] || null);
     if (cm2.getValue() !== texto) cm2.setValue(texto);
     requestAnimationFrame(() => cm2.refresh());
   };
@@ -3808,13 +4156,14 @@ function usarCM(){
   // Tocar una línea de código sigue poniendo el cursor ahí.
   let toque = null;
   document.addEventListener('touchstart', e => {
-    toque = e.touches && e.touches.length === 1 ? {x: e.touches[0].clientX, y: e.touches[0].clientY, t: e.target} : null;
+    toque = e.touches && e.touches.length === 1 ? {x: e.touches[0].clientX, y: e.touches[0].clientY, t: e.target, ms: Date.now()} : null;
   }, {passive: true, capture: true});
   document.addEventListener('touchend', e => {
     const t0 = toque; toque = null;
     if (!t0 || !cm.hasFocus() || !e.changedTouches || !e.changedTouches.length) return;
     const c = e.changedTouches[0];
     if (Math.abs(c.clientX - t0.x) > 10 || Math.abs(c.clientY - t0.y) > 10) return;  // fue un deslizamiento
+    if (Date.now() - t0.ms > 350) return;  // mantuvo apretado: es para el menú de pegar/seleccionar, no para esconder el teclado
     const el = t0.t && t0.t.closest ? t0.t : t0.t && t0.t.parentElement;
     if (!el || el.closest('#sym, #herrA, #menuT, #comp, #hintnav, .CodeMirror-hints, input, textarea, select, label, [contenteditable="true"]:not(.CodeMirror *)')) return;
     if (el.closest('.CodeMirror')) {
@@ -4056,7 +4405,7 @@ function usarCM(){
   colorear(); cm.refresh();
 }
 function usarMonaco(){
-  const idioma = () => ({py: 'python', js: 'javascript', sql: 'sql'})[LANG()] || ({json: 'json', html: 'html', css: 'css', md: 'markdown'})[extDe(P.activo || '')] || 'plaintext';
+  const idioma = () => ({py: 'python', js: 'javascript', sql: 'sql', ts: 'typescript', tsx: 'typescript', jsx: 'typescript'})[LANG()] || ({json: 'json', html: 'html', css: 'css', md: 'markdown'})[extDe(P.activo || '')] || 'plaintext';
   const div = document.createElement('div'); div.id = 'mon';
   ed.after(div); ed.closest('.mesa').classList.add('monaco');
   const model = monaco.editor.createModel(ed.value, idioma());
@@ -4065,6 +4414,8 @@ function usarMonaco(){
   ed.deshacer = () => { m.focus(); m.trigger('taller', 'undo'); };
   ed.rehacer = () => { m.focus(); m.trigger('taller', 'redo'); };
   monaco.languages.typescript.javascriptDefaults.setCompilerOptions({target: monaco.languages.typescript.ScriptTarget.ES2020, allowNonTsExtensions: true, lib: ['es2020']});
+  // TypeScript y React: el modelo no tiene nombre de archivo, así que JSX e imports de npm saldrían como error. Los errores se ven al correr.
+  monaco.languages.typescript.typescriptDefaults.setDiagnosticsOptions({noSemanticValidation: true, noSyntaxValidation: true, noSuggestionDiagnostics: true});
   let poniendo = false;
   const off = p => model.getOffsetAt(p), pos = o => model.getPositionAt(o);
   // El resto de la página sigue usando "ed" como si fuera el textarea: lo redirigimos a Monaco.

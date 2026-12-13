@@ -1,7 +1,7 @@
 // Service worker de Taller de código: guarda la página, el editor del celu y Python
 // para que la app se pueda instalar y ande sin señal.
 // armar-web.py completa VERSION, PYV, CM y FUENTES al copiarlo a web/.
-const VERSION = 'dca1c1028c';
+const VERSION = '37f010c069';
 const PYV = '0.26.4';
 const CM = 'https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/';
 const FUENTES = 'https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&family=JetBrains+Mono:wght@400;600&display=swap';
@@ -17,14 +17,14 @@ const ARCHIVOS = ['./', 'index.html', 'manifest.webmanifest', 'py-worker.js',
 const PY = 'https://cdn.jsdelivr.net/pyodide/v' + PYV + '/full/';
 const EXTERNOS = [
   ...['codemirror.min.css', 'addon/hint/show-hint.min.css', 'codemirror.min.js', 'mode/python/python.min.js',
-      'mode/javascript/javascript.min.js', 'mode/sql/sql.min.js', 'addon/hint/show-hint.min.js', 'addon/edit/matchbrackets.min.js',
+      'mode/javascript/javascript.min.js', 'mode/sql/sql.min.js', 'mode/xml/xml.min.js', 'mode/jsx/jsx.min.js', 'addon/hint/show-hint.min.js', 'addon/edit/matchbrackets.min.js',
       'addon/edit/closebrackets.min.js', 'addon/fold/foldgutter.min.css',
       'addon/fold/foldcode.min.js', 'addon/fold/foldgutter.min.js', 'addon/fold/indent-fold.min.js', 'addon/fold/brace-fold.min.js'].map(u => CM + u),
   ...['pyodide.js', 'pyodide.asm.js', 'pyodide.asm.wasm', 'python_stdlib.zip', 'pyodide-lock.json'].map(u => PY + u),
   FUENTES
 ];
 // De estos sitios se guarda todo lo que se use (Monaco en la PC, los archivos de las letras, etc.)
-const SITIOS = ['cdn.jsdelivr.net', 'cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
+const SITIOS = ['cdn.jsdelivr.net', 'cdnjs.cloudflare.com', 'esm.sh', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 
 // Los CDN mandan permisos CORS: pidiéndolo así la respuesta se puede leer y no ocupa de más en el celu.
 const bajar = url => fetch(url, {mode: 'cors', credentials: 'omit'});
