@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Practicar SQL online en el celular, gratis (SQLite) · Taller de código</title>
+<meta name="description" content="Practicá SQL con SQLite desde el celular: CREATE TABLE, INSERT, SELECT, JOIN y GROUP BY, con los resultados en una tabla. Sin instalar nada y sin cuenta.">
+<link rel="canonical" href="https://victorbenitez012.github.io/taller/sql/">
+<meta name="theme-color" content="#0e1116">
+<link rel="icon" type="image/png" href="../icono-192.png">
+<meta property="og:title" content="Practicar SQL online en el celular, gratis (SQLite)">
+<meta property="og:description" content="Practicá SQL con SQLite desde el celular: CREATE TABLE, INSERT, SELECT, JOIN y GROUP BY, con los resultados en una tabla. Sin instalar nada y sin cuenta.">
+<meta property="og:url" content="https://victorbenitez012.github.io/taller/sql/">
+<meta property="og:image" content="https://victorbenitez012.github.io/taller/icono-512.png">
+<meta property="og:locale" content="es_AR">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Taller de código: SQL", "url": "https://victorbenitez012.github.io/taller/sql/", "applicationCategory": "DeveloperApplication", "operatingSystem": "Cualquiera (navegador)", "inLanguage": "es", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "ARS"}, "description": "Practicá SQL con SQLite desde el celular: CREATE TABLE, INSERT, SELECT, JOIN y GROUP BY, con los resultados en una tabla. Sin instalar nada y sin cuenta."}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "¿Dónde practico SQL sin instalar nada?", "acceptedAnswer": {"@type": "Answer", "text": "En el Taller: tocá Abrir el editor y vas a tener un archivo .sql de ejemplo listo para probar."}}]}</script>
+<style>*{box-sizing:border-box}body{margin:0;background:#0e1116;color:#e6e9ee;font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:#79b8ff}code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.92em;background:#1b2130;padding:1px 5px;border-radius:5px}
+.nav{position:sticky;top:0;z-index:2;background:#0e1116ee;backdrop-filter:blur(8px);border-bottom:1px solid #263041}
+.nav-in{max-width:960px;margin:0 auto;display:flex;align-items:center;gap:6px;padding:10px 14px;overflow-x:auto;scrollbar-width:none}
+.nav-in::-webkit-scrollbar{display:none}
+.marca{display:flex;align-items:center;gap:8px;color:#e6e9ee;text-decoration:none;font:700 16px ui-monospace,monospace;white-space:nowrap;margin-right:8px}
+.marca span{display:grid;place-items:center;width:30px;height:30px;border-radius:8px;background:#161b26;border:1px solid #263041;color:#58a6ff;font-size:13px}
+.nav a.l{white-space:nowrap;color:#aab4c3;text-decoration:none;padding:7px 11px;border-radius:999px;font-size:14px}
+.nav a.l:hover{background:#1b2130;color:#fff}.nav a.l.sel{background:#1f3a66;color:#fff}
+main{max-width:960px;margin:0 auto;padding:28px 16px 40px}
+.tag{display:inline-flex;align-items:center;gap:8px;font:600 13px ui-monospace,monospace;color:#aab4c3}
+.tag i{width:10px;height:10px;border-radius:50%;background:var(--c)}
+h1{font:800 clamp(28px,7vw,44px)/1.15 ui-monospace,monospace;margin:10px 0 12px}
+.intro{font-size:18px;color:#c4ccd8;max-width:640px}
+.cta{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0 30px}
+.b{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:12px;font-weight:700;text-decoration:none;border:1px solid #263041;color:#e6e9ee;background:#161b26}
+.b.pri{background:#2f81f7;border-color:#2f81f7;color:#fff}
+.b svg{width:20px;height:20px}
+h2{font:700 21px ui-monospace,monospace;margin:34px 0 12px}
+ul.p{list-style:none;padding:0;margin:0;display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+ul.p li{background:#161b26;border:1px solid #263041;border-radius:12px;padding:14px}
+ol.u{padding-left:22px}ol.u li{margin:4px 0}ol.u small{color:#8b95a5}
+details{background:#161b26;border:1px solid #263041;border-radius:12px;padding:12px 14px;margin-bottom:8px}
+summary{cursor:pointer;font-weight:700}
+.otros{display:flex;flex-wrap:wrap;gap:8px}
+.otros a{display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border-radius:999px;background:#161b26;border:1px solid #263041;color:#e6e9ee;text-decoration:none}
+.otros i{width:9px;height:9px;border-radius:50%}
+footer{text-align:center;color:#8b95a5;font-size:14px;padding:10px 16px 34px}
+</style>
+</head>
+<body>
+<nav class="nav" aria-label="Lenguajes"><div class="nav-in"><a class="marca" href="../"><span>&gt;_</span>Taller de código</a><a class="l" href="../python/">Python</a><a class="l" href="../javascript/">JavaScript</a><a class="l" href="../c/">C</a><a class="l sel" href="../sql/">SQL</a><a class="l" href="../typescript/">TypeScript</a><a class="l" href="../react/">React</a></div></nav>
+<main style="--c:#e38c00">
+<span class="tag"><i></i>SQL · gratis · sin cuenta · anda sin señal</span>
+<h1>SQL online, desde el celu</h1>
+<p class="intro">Una base de datos SQLite de verdad, dentro de tu navegador. Creá tablas, cargá datos y hacé consultas.</p>
+<div class="cta"><a class="b pri" href="../?editor=sql"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg>Abrir el editor de SQL</a></div>
+<h2>Qué podés hacer</h2>
+<ul class="p"><li><b>SQLite completo</b>: <code>SELECT</code>, <code>JOIN</code>, <code>GROUP BY</code>, vistas e índices.</li><li><b>Resultados en una tabla</b> fácil de leer en el celu.</li><li><b>Panel de la base</b>: mirá tus tablas y sus columnas.</li><li><b>Bajá y abrí archivos .db</b> para seguir en la compu.</li></ul>
+
+<h2>Preguntas</h2>
+<details><summary>¿Dónde practico SQL sin instalar nada?</summary><p>En el Taller: tocá Abrir el editor y vas a tener un archivo .sql de ejemplo listo para probar.</p></details>
+<h2>Otros lenguajes</h2>
+<div class="otros"><a href="../python/"><i style="background:#3572a5"></i>Python</a><a href="../javascript/"><i style="background:#f1e05a"></i>JavaScript</a><a href="../c/"><i style="background:#a8b9cc"></i>C</a><a href="../typescript/"><i style="background:#3178c6"></i>TypeScript</a><a href="../react/"><i style="background:#61dafb"></i>React</a></div>
+</main>
+<footer>Hecho por <a href="https://victorbenitez012.github.io/">Victor Benitez</a> · <a href="../">Abrir el Taller de código</a></footer>
+<script>const s = document.querySelector('.nav a.sel'); if (s) s.scrollIntoView({inline: 'center', block: 'nearest'});</script>
+</body>
+</html>

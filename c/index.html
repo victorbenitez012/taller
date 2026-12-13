@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compilador de C online en el celular, gratis · Taller de código</title>
+<meta name="description" content="Corré programas en C desde el celular: printf, scanf en vivo, punteros, struct, malloc y archivos. Errores explicados en castellano y un curso de C desde cero, ideal para la facultad.">
+<link rel="canonical" href="https://victorbenitez012.github.io/taller/c/">
+<meta name="theme-color" content="#0e1116">
+<link rel="icon" type="image/png" href="../icono-192.png">
+<meta property="og:title" content="Compilador de C online en el celular, gratis">
+<meta property="og:description" content="Corré programas en C desde el celular: printf, scanf en vivo, punteros, struct, malloc y archivos. Errores explicados en castellano y un curso de C desde cero, ideal para la facultad.">
+<meta property="og:url" content="https://victorbenitez012.github.io/taller/c/">
+<meta property="og:image" content="https://victorbenitez012.github.io/taller/icono-512.png">
+<meta property="og:locale" content="es_AR">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Taller de código: C", "url": "https://victorbenitez012.github.io/taller/c/", "applicationCategory": "DeveloperApplication", "operatingSystem": "Cualquiera (navegador)", "inLanguage": "es", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "ARS"}, "description": "Corré programas en C desde el celular: printf, scanf en vivo, punteros, struct, malloc y archivos. Errores explicados en castellano y un curso de C desde cero, ideal para la facultad."}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "¿Puedo compilar C en el celular?", "acceptedAnswer": {"@type": "Answer", "text": "Sí. El Taller corre C dentro de la página (con PicoC). No hace falta instalar nada."}}, {"@type": "Question", "name": "¿Qué no anda?", "acceptedAnswer": {"@type": "Answer", "text": "C++ no está, y llenar un struct con llaves al declararlo ({3, 4}) tampoco: el Taller te avisa y te muestra cómo hacerlo campo por campo."}}]}</script>
+<style>*{box-sizing:border-box}body{margin:0;background:#0e1116;color:#e6e9ee;font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:#79b8ff}code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.92em;background:#1b2130;padding:1px 5px;border-radius:5px}
+.nav{position:sticky;top:0;z-index:2;background:#0e1116ee;backdrop-filter:blur(8px);border-bottom:1px solid #263041}
+.nav-in{max-width:960px;margin:0 auto;display:flex;align-items:center;gap:6px;padding:10px 14px;overflow-x:auto;scrollbar-width:none}
+.nav-in::-webkit-scrollbar{display:none}
+.marca{display:flex;align-items:center;gap:8px;color:#e6e9ee;text-decoration:none;font:700 16px ui-monospace,monospace;white-space:nowrap;margin-right:8px}
+.marca span{display:grid;place-items:center;width:30px;height:30px;border-radius:8px;background:#161b26;border:1px solid #263041;color:#58a6ff;font-size:13px}
+.nav a.l{white-space:nowrap;color:#aab4c3;text-decoration:none;padding:7px 11px;border-radius:999px;font-size:14px}
+.nav a.l:hover{background:#1b2130;color:#fff}.nav a.l.sel{background:#1f3a66;color:#fff}
+main{max-width:960px;margin:0 auto;padding:28px 16px 40px}
+.tag{display:inline-flex;align-items:center;gap:8px;font:600 13px ui-monospace,monospace;color:#aab4c3}
+.tag i{width:10px;height:10px;border-radius:50%;background:var(--c)}
+h1{font:800 clamp(28px,7vw,44px)/1.15 ui-monospace,monospace;margin:10px 0 12px}
+.intro{font-size:18px;color:#c4ccd8;max-width:640px}
+.cta{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0 30px}
+.b{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:12px;font-weight:700;text-decoration:none;border:1px solid #263041;color:#e6e9ee;background:#161b26}
+.b.pri{background:#2f81f7;border-color:#2f81f7;color:#fff}
+.b svg{width:20px;height:20px}
+h2{font:700 21px ui-monospace,monospace;margin:34px 0 12px}
+ul.p{list-style:none;padding:0;margin:0;display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+ul.p li{background:#161b26;border:1px solid #263041;border-radius:12px;padding:14px}
+ol.u{padding-left:22px}ol.u li{margin:4px 0}ol.u small{color:#8b95a5}
+details{background:#161b26;border:1px solid #263041;border-radius:12px;padding:12px 14px;margin-bottom:8px}
+summary{cursor:pointer;font-weight:700}
+.otros{display:flex;flex-wrap:wrap;gap:8px}
+.otros a{display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border-radius:999px;background:#161b26;border:1px solid #263041;color:#e6e9ee;text-decoration:none}
+.otros i{width:9px;height:9px;border-radius:50%}
+footer{text-align:center;color:#8b95a5;font-size:14px;padding:10px 16px 34px}
+</style>
+</head>
+<body>
+<nav class="nav" aria-label="Lenguajes"><div class="nav-in"><a class="marca" href="../"><span>&gt;_</span>Taller de código</a><a class="l" href="../python/">Python</a><a class="l" href="../javascript/">JavaScript</a><a class="l sel" href="../c/">C</a><a class="l" href="../sql/">SQL</a><a class="l" href="../typescript/">TypeScript</a><a class="l" href="../react/">React</a></div></nav>
+<main style="--c:#a8b9cc">
+<span class="tag"><i></i>C · gratis · sin cuenta · anda sin señal</span>
+<h1>C online, desde el celu</h1>
+<p class="intro">El lenguaje de la facu, en el navegador. Escribí, compilá y corré C sin instalar gcc. Gratis y sin cuenta.</p>
+<div class="cta"><a class="b pri" href="../?editor=c"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg>Abrir el editor de C</a><a class="b" href="../?aprender=c"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>Aprender C desde cero</a></div>
+<h2>Qué podés hacer</h2>
+<ul class="p"><li><b>printf y scanf en vivo</b>: el programa te pregunta y espera tu respuesta.</li><li><b>Punteros, arreglos, struct y malloc</b>, como en Informática I.</li><li><b>Archivos</b> con <code>fopen</code>: lo que escribe tu programa queda en el proyecto.</li><li><b>Errores explicados en castellano</b>, con la línea y la columna.</li><li><b>Curso de C desde cero</b>: de <code>printf</code> a punteros, con pruebas automáticas.</li></ul>
+<h2>El curso de C</h2><p>Cada ejercicio arranca con una idea corta y un ejemplo que probás con un toque. Después es tu turno, y las pruebas te dicen si quedó bien.</p><h3>Desde cero <small>(14 ejercicios)</small></h3><ol class="u"><li>Primeros pasos en C <small>· 3</small></li><li>Cuentas y decisiones <small>· 4</small></li><li>Repetir <small>· 3</small></li><li>Arreglos y textos <small>· 2</small></li><li>Funciones y punteros <small>· 2</small></li></ol>
+<h2>Preguntas</h2>
+<details><summary>¿Puedo compilar C en el celular?</summary><p>Sí. El Taller corre C dentro de la página (con PicoC). No hace falta instalar nada.</p></details><details><summary>¿Qué no anda?</summary><p>C++ no está, y llenar un struct con llaves al declararlo ({3, 4}) tampoco: el Taller te avisa y te muestra cómo hacerlo campo por campo.</p></details>
+<h2>Otros lenguajes</h2>
+<div class="otros"><a href="../python/"><i style="background:#3572a5"></i>Python</a><a href="../javascript/"><i style="background:#f1e05a"></i>JavaScript</a><a href="../sql/"><i style="background:#e38c00"></i>SQL</a><a href="../typescript/"><i style="background:#3178c6"></i>TypeScript</a><a href="../react/"><i style="background:#61dafb"></i>React</a></div>
+</main>
+<footer>Hecho por <a href="https://victorbenitez012.github.io/">Victor Benitez</a> · <a href="../">Abrir el Taller de código</a></footer>
+<script>const s = document.querySelector('.nav a.sel'); if (s) s.scrollIntoView({inline: 'center', block: 'nearest'});</script>
+</body>
+</html>

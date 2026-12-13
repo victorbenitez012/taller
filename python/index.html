@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IDE de Python online en el celular, gratis · Taller de código</title>
+<meta name="description" content="Escribí y corré Python 3.12 desde el celular o la compu, sin instalar nada: editor con barra de símbolos, consola que pregunta con input(), paso a paso y un curso de 80 ejercicios que se corrigen solos.">
+<link rel="canonical" href="https://victorbenitez012.github.io/taller/python/">
+<meta name="theme-color" content="#0e1116">
+<link rel="icon" type="image/png" href="../icono-192.png">
+<meta property="og:title" content="IDE de Python online en el celular, gratis">
+<meta property="og:description" content="Escribí y corré Python 3.12 desde el celular o la compu, sin instalar nada: editor con barra de símbolos, consola que pregunta con input(), paso a paso y un curso de 80 ejercicios que se corrigen solos.">
+<meta property="og:url" content="https://victorbenitez012.github.io/taller/python/">
+<meta property="og:image" content="https://victorbenitez012.github.io/taller/icono-512.png">
+<meta property="og:locale" content="es_AR">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Taller de código: Python", "url": "https://victorbenitez012.github.io/taller/python/", "applicationCategory": "DeveloperApplication", "operatingSystem": "Cualquiera (navegador)", "inLanguage": "es", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "ARS"}, "description": "Escribí y corré Python 3.12 desde el celular o la compu, sin instalar nada: editor con barra de símbolos, consola que pregunta con input(), paso a paso y un curso de 80 ejercicios que se corrigen solos."}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "¿Puedo programar en Python desde el celular?", "acceptedAnswer": {"@type": "Answer", "text": "Sí. Abrí el Taller en el navegador del celu (Chrome o Safari) y tocá Abrir el editor. Tiene una barra con los símbolos que cuestan en el teclado del teléfono: paréntesis, comillas, dos puntos y la tecla Tab."}}, {"@type": "Question", "name": "¿Hay que instalar Python?", "acceptedAnswer": {"@type": "Answer", "text": "No. Python corre dentro de la página. Si la agregás a la pantalla de inicio, anda también sin señal."}}, {"@type": "Question", "name": "¿Sirve si nunca programé?", "acceptedAnswer": {"@type": "Answer", "text": "Sí. El curso arranca de cero: una idea por pantalla, un ejemplo que se prueba con un toque y después tu turno."}}]}</script>
+<style>*{box-sizing:border-box}body{margin:0;background:#0e1116;color:#e6e9ee;font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:#79b8ff}code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.92em;background:#1b2130;padding:1px 5px;border-radius:5px}
+.nav{position:sticky;top:0;z-index:2;background:#0e1116ee;backdrop-filter:blur(8px);border-bottom:1px solid #263041}
+.nav-in{max-width:960px;margin:0 auto;display:flex;align-items:center;gap:6px;padding:10px 14px;overflow-x:auto;scrollbar-width:none}
+.nav-in::-webkit-scrollbar{display:none}
+.marca{display:flex;align-items:center;gap:8px;color:#e6e9ee;text-decoration:none;font:700 16px ui-monospace,monospace;white-space:nowrap;margin-right:8px}
+.marca span{display:grid;place-items:center;width:30px;height:30px;border-radius:8px;background:#161b26;border:1px solid #263041;color:#58a6ff;font-size:13px}
+.nav a.l{white-space:nowrap;color:#aab4c3;text-decoration:none;padding:7px 11px;border-radius:999px;font-size:14px}
+.nav a.l:hover{background:#1b2130;color:#fff}.nav a.l.sel{background:#1f3a66;color:#fff}
+main{max-width:960px;margin:0 auto;padding:28px 16px 40px}
+.tag{display:inline-flex;align-items:center;gap:8px;font:600 13px ui-monospace,monospace;color:#aab4c3}
+.tag i{width:10px;height:10px;border-radius:50%;background:var(--c)}
+h1{font:800 clamp(28px,7vw,44px)/1.15 ui-monospace,monospace;margin:10px 0 12px}
+.intro{font-size:18px;color:#c4ccd8;max-width:640px}
+.cta{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0 30px}
+.b{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:12px;font-weight:700;text-decoration:none;border:1px solid #263041;color:#e6e9ee;background:#161b26}
+.b.pri{background:#2f81f7;border-color:#2f81f7;color:#fff}
+.b svg{width:20px;height:20px}
+h2{font:700 21px ui-monospace,monospace;margin:34px 0 12px}
+ul.p{list-style:none;padding:0;margin:0;display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+ul.p li{background:#161b26;border:1px solid #263041;border-radius:12px;padding:14px}
+ol.u{padding-left:22px}ol.u li{margin:4px 0}ol.u small{color:#8b95a5}
+details{background:#161b26;border:1px solid #263041;border-radius:12px;padding:12px 14px;margin-bottom:8px}
+summary{cursor:pointer;font-weight:700}
+.otros{display:flex;flex-wrap:wrap;gap:8px}
+.otros a{display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border-radius:999px;background:#161b26;border:1px solid #263041;color:#e6e9ee;text-decoration:none}
+.otros i{width:9px;height:9px;border-radius:50%}
+footer{text-align:center;color:#8b95a5;font-size:14px;padding:10px 16px 34px}
+</style>
+</head>
+<body>
+<nav class="nav" aria-label="Lenguajes"><div class="nav-in"><a class="marca" href="../"><span>&gt;_</span>Taller de código</a><a class="l sel" href="../python/">Python</a><a class="l" href="../javascript/">JavaScript</a><a class="l" href="../c/">C</a><a class="l" href="../sql/">SQL</a><a class="l" href="../typescript/">TypeScript</a><a class="l" href="../react/">React</a></div></nav>
+<main style="--c:#3572a5">
+<span class="tag"><i></i>Python · gratis · sin cuenta · anda sin señal</span>
+<h1>Python online, desde el celu</h1>
+<p class="intro">Python 3.12 de verdad, corriendo en tu navegador. Sin instalar nada, sin cuenta y sin publicidad. Anda en el celular y sin señal.</p>
+<div class="cta"><a class="b pri" href="../?editor=py"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg>Abrir el editor de Python</a><a class="b" href="../?aprender=py"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>Aprender Python desde cero</a></div>
+<h2>Qué podés hacer</h2>
+<ul class="p"><li><b>Python 3.12 completo</b> (Pyodide): listas, diccionarios, clases, archivos con <code>open()</code> y módulos propios.</li><li><b>La consola te pregunta</b>: <code>input()</code> espera tu respuesta en vivo, como en la compu.</li><li><b>Paso a paso</b>: mirá cómo cambian las variables línea por línea.</li><li><b>Dibujos con la tortuga</b> (<code>import turtle</code>), también en castellano.</li><li><b>Errores explicados en castellano</b>, con la línea donde está el problema.</li><li><b>Curso de 80 ejercicios</b> de cero a experto, con pruebas automáticas.</li></ul>
+<h2>El curso de Python</h2><p>Cada ejercicio arranca con una idea corta y un ejemplo que probás con un toque. Después es tu turno, y las pruebas te dicen si quedó bien.</p><h3>Principiante <small>(22 ejercicios)</small></h3><ol class="u"><li>Mostrar y preguntar <small>· 3</small></li><li>Cuentas <small>· 3</small></li><li>Decisiones <small>· 4</small></li><li>Repetir con while <small>· 2</small></li><li>Repetir con for <small>· 2</small></li><li>Listas <small>· 1</small></li><li>Textos <small>· 2</small></li><li>Dibujos con la tortuga <small>· 5</small></li></ol><h3>Intermedio <small>(36 ejercicios)</small></h3><ol class="u"><li>Funciones <small>· 7</small></li><li>Funciones que deciden <small>· 6</small></li><li>Funciones con listas <small>· 8</small></li><li>Textos y palabras <small>· 6</small></li><li>Diccionarios y listas <small>· 6</small></li><li>Menús y validación <small>· 3</small></li></ol><h3>Avanzado <small>(12 ejercicios)</small></h3><ol class="u"><li>Algoritmos clásicos <small>· 4</small></li><li>Estructuras <small>· 4</small></li><li>Proyecto: almacén <small>· 4</small></li></ol><h3>Experto <small>(7 ejercicios)</small></h3><ol class="u"><li>Algoritmos de experto <small>· 3</small></li><li>El almacén en archivos <small>· 4</small></li></ol><h3>Desafíos <small>(3 ejercicios)</small></h3><ol class="u"><li>Problemas de entrevista <small>· 3</small></li></ol>
+<h2>Preguntas</h2>
+<details><summary>¿Puedo programar en Python desde el celular?</summary><p>Sí. Abrí el Taller en el navegador del celu (Chrome o Safari) y tocá Abrir el editor. Tiene una barra con los símbolos que cuestan en el teclado del teléfono: paréntesis, comillas, dos puntos y la tecla Tab.</p></details><details><summary>¿Hay que instalar Python?</summary><p>No. Python corre dentro de la página. Si la agregás a la pantalla de inicio, anda también sin señal.</p></details><details><summary>¿Sirve si nunca programé?</summary><p>Sí. El curso arranca de cero: una idea por pantalla, un ejemplo que se prueba con un toque y después tu turno.</p></details>
+<h2>Otros lenguajes</h2>
+<div class="otros"><a href="../javascript/"><i style="background:#f1e05a"></i>JavaScript</a><a href="../c/"><i style="background:#a8b9cc"></i>C</a><a href="../sql/"><i style="background:#e38c00"></i>SQL</a><a href="../typescript/"><i style="background:#3178c6"></i>TypeScript</a><a href="../react/"><i style="background:#61dafb"></i>React</a></div>
+</main>
+<footer>Hecho por <a href="https://victorbenitez012.github.io/">Victor Benitez</a> · <a href="../">Abrir el Taller de código</a></footer>
+<script>const s = document.querySelector('.nav a.sel'); if (s) s.scrollIntoView({inline: 'center', block: 'nearest'});</script>
+</body>
+</html>
