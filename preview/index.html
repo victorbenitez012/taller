@@ -2791,7 +2791,7 @@ function armarPanelIA(){
 }
 function saludoIA(){
   const c = iaCfg();
-  if (c.prov === 'claude' && !iaClave()) { pintarCfgIA(true); return; }
+  if ((c.prov === 'claude' && !iaClave()) || (c.prov === 'ollama' && !c.omodelo)) { pintarCfgIA(true); return; }
   mensajeIA('ia', 'Hola. Preguntame lo que quieras sobre tu código: te mando también el archivo abierto y lo último de la consola, así veo lo mismo que vos.');
 }
 function pintarCfgIA(si){
