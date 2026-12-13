@@ -926,6 +926,23 @@ const send = (t, d) => postMessage({t, d});
 // Si falta una, se corta ahí, se avisa con 'pide' y la página muestra dónde escribirla.
 let pide = null;
 self._tallerPide = m => { pide = String(m); };
+self._tallerHayPide = () => pide !== null;
+// En vivo (web con service worker): el programa se queda frenado acá hasta que la persona responde.
+// Si el pedido no llega al service worker, se avisa 'novivo' y se sigue como antes (correr de nuevo).
+let VIVO = null, nVivo = 0;
+self._tallerLeer = m => {
+  m = String(m);
+  const id = VIVO.pre + '-' + (++nVivo);
+  send('pidevivo', {m, id});
+  let x = null;
+  try {
+    x = new XMLHttpRequest();
+    x.open('GET', new URL('__entrada__?id=' + encodeURIComponent(id), VIVO.base).href, false);
+    x.send();
+  } catch (e) { x = null; }
+  if (!x || x.status !== 200) { VIVO = null; send('novivo'); pide = m; return null; }
+  return JSON.parse(x.responseText);
+};
 const RND = Math.random;
 const sembrar = n => { if (!(n >= 0)) { Math.random = RND; return; } let a = n >>> 0; Math.random = () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 const ENTRADA = \`
@@ -943,6 +960,14 @@ def _input(msg=''):
         r = _resp.pop(0)
         print(msg + r)
         return r
+    if _V:
+        r = js._tallerLeer(msg)
+        if js._tallerHayPide():
+            builtins._taller_pide = msg
+            raise PideEntrada()
+        if r is None:
+            raise EOFError('se cortó la espera de tu respuesta')
+        return str(r)
     sys.stdout.flush()
     builtins._taller_pide = msg
     js._tallerPide(msg)
@@ -1063,6 +1088,7 @@ import os, sys, json, shutil, importlib
 _R = '/home/pyodide/proyecto'
 for _k in [k for k, m in list(sys.modules.items()) if (getattr(m, '__file__', None) or '').startswith(_R + '/')]:
     del sys.modules[_k]
+os.chdir('/home/pyodide')
 if os.path.isdir(_R):
     shutil.rmtree(_R)
 os.makedirs(_R)
@@ -1107,13 +1133,14 @@ onmessage = async ev => {
   try {
     if (lang === 'js') {
       send('listo');
-      pide = null; sembrar(ev.data.semilla);
+      pide = null; sembrar(ev.data.semilla); VIVO = ev.data.vivo || null;
       const log = (...a) => { if (pide === null) send('out', a.map(x => typeof x === 'string' ? x : ver(x)).join(' ') + '\\n'); };
       const resp = (ev.data.entrada || []).slice(), PIDE = {pide: true};
       self.prompt = (m = '') => {
         m = m == null ? '' : String(m);
         if (pide !== null) throw PIDE;
         if (resp.length) { const r = resp.shift(); log(m + r); return r; }
+        if (VIVO) { const r = self._tallerLeer(m); if (pide === null) return r; }
         pide = m; throw PIDE;
       };
       self.alert = m => log(String(m));
@@ -1152,6 +1179,7 @@ onmessage = async ev => {
       p.setStdout({batched: s => { if (pide === null) send('out', s + '\\n'); }});
       p.setStderr({batched: s => { if (pide === null) send('out', s + '\\n'); }});
       const en = p.globals.get('dict')(); en.set('_E', JSON.stringify(ev.data.entrada || [])); en.set('_S', ev.data.semilla >= 0 ? ev.data.semilla : -1);
+      VIVO = ev.data.vivo || null; en.set('_V', !!VIVO);
       p.runPython(ENTRADA, {globals: en});
       const ns = p.globals.get('dict')();
       const proy = !!ev.data.files;
@@ -1186,6 +1214,17 @@ const crearW = () => {
 };
 const nuevoW = lang => { try { W[lang] && W[lang].terminate(); } catch (e) {} W[lang] = crearW(); };
 let corriendo = false, timer = null, pyCargado = false;
+// Entrada en vivo: se usa si el service worker contesta que la sabe atender (versiones viejas no).
+let VIVO_OK = false;
+if (WEB && navigator.serviceWorker) {
+  const hola = () => { const c = navigator.serviceWorker.controller; if (c) c.postMessage({tallerHola: true}); };
+  navigator.serviceWorker.addEventListener('message', ev => { if (ev.data && ev.data.tallerVivo) VIVO_OK = true; });
+  navigator.serviceWorker.addEventListener('controllerchange', hola);
+  navigator.serviceWorker.startMessages();
+  hola();
+}
+window.tallerVivo = () => VIVO_OK;   // para las pruebas
+const mandarEntrada = (id, valor) => { const c = navigator.serviceWorker && navigator.serviceWorker.controller; if (c) c.postMessage({tallerEntrada: true, id, valor}); };
 
 // ---------- elementos ----------
 const $ = id => document.getElementById(id);
@@ -2392,7 +2431,31 @@ function pedirEntrada(msg){
   out.scrollTop = out.scrollHeight;
   try { i.focus({preventScroll: true}); } catch (e) {}
 }
+// El programa espera la respuesta en vivo: se escribe en la consola y sigue desde ahí.
+function pedirVivo(msg, id, seguir){
+  const f = document.createElement('form'); f.className = 'pide';
+  f.innerHTML = '<span class="pmsg"></span><input enterkeyhint="send" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Tu respuesta"><button class="btn pri" type="submit">Enviar</button>';
+  f.firstChild.textContent = msg;
+  if (textoES(out) === 'Todavía no corriste nada.') out.textContent = '';
+  out.appendChild(f);
+  const i = f.querySelector('input');
+  ENT.esperando = id;
+  f.addEventListener('submit', e => {
+    e.preventDefault();
+    if (ENT.esperando !== id) return;
+    const s = document.createElement('span'); s.className = 'prog'; s.textContent = msg + i.value + '\n';
+    f.replaceWith(s);
+    ENT.resp.push(i.value); ENT.esperando = null;
+    mandarEntrada(id, i.value);
+    seguir();
+  });
+  estado.textContent = 'Tu programa te pregunta algo: escribí la respuesta en la consola y tocá Enviar.';
+  out.scrollTop = out.scrollHeight;
+  try { i.focus({preventScroll: true}); } catch (e) {}
+}
 function correr(soloCargar, seguir){
+  // Tocar Probar mientras el programa espera una respuesta: se suelta la espera y se corre de nuevo.
+  if (corriendo && ENT.esperando) { const id = ENT.esperando; ENT.esperando = null; ENT.relanzar = true; mandarEntrada(id, null); return; }
   const lang = LANG(), ej = EJ[S.idx];
   if (!soloCargar && !seguir) ENT = {resp: [], semilla: Math.floor(Math.random() * 2147483647), pide: null};
   ENT.pide = null;
@@ -2405,14 +2468,20 @@ function correr(soloCargar, seguir){
   if (!soloCargar) { out.textContent = ''; $('gana').innerHTML = ''; estado.textContent = lang === 'py' && !pyCargado ? 'Cargando Python…' : 'Corriendo…'; }
   const w = W[lang]; let hubo = false;
   const terminar = () => { corriendo = false; $('probar').disabled = false; clearTimeout(timer); w.onmessage = null; };
+  const reloj = () => { clearTimeout(timer); timer = setTimeout(() => { terminar(); nuevoW(lang); if (lang === 'py') { pyCargado = false; } estado.textContent = ''; agregar('Se cortó: tardó más de 5 segundos. ¿Hay un bucle que nunca termina?', true); }, 5000); };
+  const mio = ENT;
   w.onmessage = ev => {
     const {t, d} = ev.data;
+    if (mio.relanzar) { if (t === 'fin') { terminar(); setTimeout(() => correr(), 0); } return; }
     if (t === 'listo') {
       if (lang === 'py') pyCargado = true;
       if (soloCargar) return;
-      clearTimeout(timer);
-      timer = setTimeout(() => { terminar(); nuevoW(lang); if (lang === 'py') { pyCargado = false; } estado.textContent = ''; agregar('Se cortó: tardó más de 5 segundos. ¿Hay un bucle que nunca termina?', true); }, 5000);
-    } else if (t === 'out') { hubo = true; agregar(d, false, true); }
+      reloj();
+    } else if (t === 'pidevivo') {
+      hubo = true; clearTimeout(timer); $('probar').disabled = false;
+      pedirVivo(d.m, d.id, () => { $('probar').disabled = true; estado.textContent = 'Corriendo…'; reloj(); });
+    } else if (t === 'novivo') { VIVO_OK = false; ENT.esperando = null; const f = out.querySelector('form.pide:last-of-type'); if (f) f.remove(); }
+    else if (t === 'out') { hubo = true; agregar(d, false, true); }
     else if (t === 'pide') { hubo = true; ENT.pide = d; }
     else if (t === 'archivos') { if (PROY() && !REAL === !correrReal) traerArchivos(d); }
     else if (t === 'err') { hubo = true; agregar(d, true); estado.textContent = 'Hay un error: leelo abajo, dice la línea.'; pintarCasos(null); }
@@ -2433,7 +2502,8 @@ function correr(soloCargar, seguir){
   };
   const conProy = PROY() && !soloCargar, correrReal = !!REAL;
   w.postMessage({lang, code: soloCargar ? 'pass' : ed.value, fn: !soloCargar && ej ? fname(ej, lang) : '', tests: ej ? ej.c : [],
-    files: conProy ? P.files : null, main: conProy ? P.activo : '', entrada: ENT.resp, semilla: ENT.semilla});
+    files: conProy ? P.files : null, main: conProy ? P.activo : '', entrada: ENT.resp, semilla: ENT.semilla,
+    vivo: VIVO_OK && !soloCargar ? {base: location.href, pre: Date.now().toString(36) + Math.random().toString(36).slice(2, 6)} : null});
 }
 // Una corrida del programa con respuestas fijas para input() / prompt(). Junta lo que muestra.
 function unaVez(lang, code, files, main, entrada){

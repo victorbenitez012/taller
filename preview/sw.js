@@ -1,7 +1,7 @@
 // Service worker de Taller de código: guarda la página, el editor del celu y Python
 // para que la app se pueda instalar y ande sin señal.
 // armar-web.py completa VERSION, PYV, CM y FUENTES al copiarlo a web/.
-const VERSION = '5c4ade3fda';
+const VERSION = '44a4f4ce16';
 const PYV = '0.26.4';
 const CM = 'https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/';
 const FUENTES = 'https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&family=JetBrains+Mono:wght@400;600&display=swap';
@@ -97,8 +97,31 @@ async function guardadoPrimero(req){
   return nueva;
 }
 
+// input() / prompt() que esperan de verdad: el worker que corre el código pide '__entrada__?id=N' de forma
+// sincrónica (se queda frenado) y acá se retiene el pedido hasta que la página manda la respuesta.
+const ESPERAN = new Map(), LLEGARON = new Map();
+const responder = v => new Response(JSON.stringify(v), {headers: {'Content-Type': 'application/json', 'Cache-Control': 'no-store'}});
+self.addEventListener('message', ev => {
+  const d = ev.data || {};
+  if (d.tallerHola) { if (ev.source) ev.source.postMessage({tallerVivo: true}); return; }
+  if (!d.tallerEntrada) return;
+  const f = ESPERAN.get(d.id);
+  if (f) { ESPERAN.delete(d.id); f(d.valor); }
+  else LLEGARON.set(d.id, d.valor);   // llegó antes que el pedido: se guarda
+});
+
 self.addEventListener('fetch', ev => {
   const req = ev.request;
+  if (/\/__entrada__$/.test(new URL(req.url).pathname)) {
+    const id = new URL(req.url).searchParams.get('id');
+    if (LLEGARON.has(id)) { const v = LLEGARON.get(id); LLEGARON.delete(id); ev.respondWith(responder(v)); return; }
+    ev.respondWith(new Promise(listo => {
+      ESPERAN.set(id, v => listo(responder(v)));
+      // a los 10 minutos se suelta solo (null = sin respuesta)
+      setTimeout(() => { if (ESPERAN.delete(id)) listo(responder(null)); }, 600000);
+    }));
+    return;
+  }
   if (req.method !== 'GET') return;
   const u = new URL(req.url);
   if (u.origin === location.origin) ev.respondWith(redPrimero(req));
