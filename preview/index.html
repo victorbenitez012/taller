@@ -151,7 +151,11 @@ pre.out form.pide.repl{flex-wrap:nowrap;gap:0;margin:2px 0}
 .sqlph b{flex:1;color:#e6e9ee}
 .sqlph button{width:auto;min-width:40px;padding:0 10px;white-space:nowrap}
 .sqlt th small{color:#8b949e;font-weight:400;font-size:11px}
-.sqlph button.seguro{color:#ff7b72;border-color:#ff7b72}
+.sqlacc button.seguro{color:#ff7b72;border-color:#ff7b72}
+.sqlacc{display:flex;flex-wrap:wrap;gap:8px;padding:10px 12px;border-bottom:1px solid #2f3742}
+.sqlacc .plegar{width:auto;padding:0 12px;white-space:nowrap;display:inline-flex;align-items:center;cursor:pointer}
+.sqlaviso{padding:10px 12px;color:#e6e9ee;background:#1a1f27;border-bottom:1px solid #2f3742;font-size:14px}
+.sqlaviso .plegar{width:auto;padding:0 12px;margin-top:6px}
 .sqlcont{flex:1;overflow:auto;padding:10px 12px;color:#e6e9ee}
 .sqlcont summary{cursor:pointer;font:600 15px "JetBrains Mono",monospace;padding:6px 0;color:#7ee787}
 pre.out form.pide.repl .pmsg{color:#7ee787}
@@ -956,7 +960,7 @@ function abrirDB(b64){
 }
 const celda = v => v instanceof Uint8Array ? '(binario)' : v;
 function hecho(st, m){
-  const w = st.getSQL().trim().split(/\\s+/).slice(0, 2).map(x => x.toUpperCase());
+  const w = st.getSQL().split('\\n').filter(l => !/^\\s*--/.test(l)).join(' ').trim().split(/\\s+/).slice(0, 2).map(x => x.toUpperCase());
   const f = n => n + (n === 1 ? ' fila ' : ' filas ');
   if (w[0] === 'INSERT' || w[0] === 'REPLACE') return f(m) + (m === 1 ? 'agregada' : 'agregadas');
   if (w[0] === 'UPDATE') return f(m) + (m === 1 ? 'cambiada' : 'cambiadas');
@@ -1878,7 +1882,7 @@ function mostrarArchivo(){
   document.body.classList.toggle('js', LANG() === 'js');
   $('lpy').setAttribute('aria-pressed', LANG() === 'py'); $('ljs').setAttribute('aria-pressed', LANG() === 'js');
   $('stLang').textContent = {py: WEB ? 'Python 3.12' : 'Python', js: 'JavaScript', sql: 'SQLite', txt: 'Texto'}[LANG()];
-  $('sqlB').hidden = LANG() !== 'sql';
+  $('sqlB').hidden = !PROY();
   $('probar').disabled = !hay || LANG() === 'txt';
   $('pasos').hidden = !(WEB && LANG() === 'py'); cerrarPasos();
   pintarTabs(); pintarArbol(); pintarPlanB();
@@ -2356,6 +2360,7 @@ function pintar(){
   pintarPlanB();
   for (const b of document.querySelectorAll('#niv button')) b.setAttribute('aria-pressed', b.dataset.n === (S.nivel || 'b'));
   $('uso').hidden = S.nivel !== 'b';
+  $('sqlB').hidden = S.nivel !== 'e';
   const ej = EJ[S.idx];
   document.body.classList.toggle('js', S.lang === 'js');
   $('lpy').setAttribute('aria-pressed', S.lang === 'py'); $('ljs').setAttribute('aria-pressed', S.lang === 'js');
@@ -2584,10 +2589,16 @@ let panelSQL = null;
 function armarPanelSQL(){
   if (panelSQL) return panelSQL;
   panelSQL = document.createElement('aside'); panelSQL.id = 'sqlPanel'; panelSQL.className = 'sqlp'; panelSQL.setAttribute('aria-label', 'Base de datos');
-  panelSQL.innerHTML = '<div class="sqlph"><b>🗄 Base de datos</b><button type="button" class="plegar" id="sqlRec" aria-label="Actualizar">↻</button><button type="button" class="plegar" id="sqlBorrar">🗑 Vaciar</button><button type="button" class="plegar" id="sqlCerrar" aria-label="Cerrar">✕</button></div><div id="sqlCont" class="sqlcont"></div>';
+  panelSQL.innerHTML = '<div class="sqlph"><b>🗄 Base de datos</b><button type="button" class="plegar" id="sqlRec" aria-label="Actualizar">↻</button><button type="button" class="plegar" id="sqlCerrar" aria-label="Cerrar">✕</button></div>'
+    + '<div class="sqlacc"><button type="button" class="plegar" id="sqlNuevo">＋ Archivo SQL</button><button type="button" class="plegar" id="sqlBajar">⬇ Bajar base</button>'
+    + '<label class="plegar" id="sqlAbrirL">⬆ Abrir base<input type="file" id="sqlAbrir" accept=".db,.sqlite,.sqlite3,application/x-sqlite3,application/octet-stream" hidden></label>'
+    + '<button type="button" class="plegar" id="sqlBorrar">🗑 Vaciar</button></div><div id="sqlAviso" class="sqlaviso" hidden></div><div id="sqlCont" class="sqlcont"></div>';
   document.body.appendChild(panelSQL);
   $('sqlCerrar').addEventListener('click', () => verPanelSQL(false));
   $('sqlRec').addEventListener('click', () => pedirSQL('sqlver'));
+  $('sqlNuevo').addEventListener('click', nuevoSQL);
+  $('sqlBajar').addEventListener('click', bajarBase);
+  $('sqlAbrir').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) abrirBase(f); });
   const bo = $('sqlBorrar');
   bo.addEventListener('click', () => {
     if (!bo.classList.contains('seguro')) { bo.classList.add('seguro'); bo.textContent = '¿Seguro? Tocá de nuevo'; setTimeout(() => { bo.classList.remove('seguro'); bo.textContent = '🗑 Vaciar'; }, 3000); return; }
@@ -2601,9 +2612,53 @@ function verPanelSQL(si){
   if (si) pedirSQL('sqlver');
 }
 const refrescarPanelSQL = () => { if (panelSQL && panelSQL.classList.contains('abierto')) pedirSQL('sqlver'); };
+let TABLAS = [];
+// ＋ Archivo SQL: crea un .sql nuevo con un ejemplo (o con consultas a tus tablas) y lo abre
+function nuevoSQL(){
+  let n = 'consultas.sql', i = 2;
+  while (existe(n)) n = 'consultas' + (i++) + '.sql';
+  const txt = TABLAS.length
+    ? '-- Tus tablas: ' + TABLAS.map(t => t.n).join(', ') + '\n-- Tocá ▶ para ver lo que tienen.\n' + TABLAS.map(t => 'SELECT * FROM ' + t.n + ';').join('\n') + '\n'
+    : "-- Ejemplo: una tabla de clientes. Tocá ▶ y mirá el resultado abajo y en el panel 🗄.\n"
+      + "CREATE TABLE IF NOT EXISTS clientes (\n  id INTEGER PRIMARY KEY,\n  nombre TEXT NOT NULL,\n  barrio TEXT\n);\n"
+      + "INSERT INTO clientes (nombre, barrio) VALUES ('Ana', 'Centro'), ('Leo', 'Alta Córdoba');\n"
+      + "SELECT * FROM clientes;\n-- Ojo: si lo corrés otra vez, el INSERT agrega las filas de nuevo.\n";
+  ponerArchivo(n, txt, true); abrir(n);
+  verPanelSQL(false);
+  estado.textContent = 'Creé ' + n + '. Tocá ▶ Probar para correrlo.';
+}
+async function bajarBase(){
+  let b64 = null; try { b64 = localStorage.getItem(CLAVE_BASE); } catch (e) {}
+  if (!b64) { avisoSQL('Todavía no hay base para bajar: corré un archivo .sql primero.'); return; }
+  const blob = new Blob([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], {type: 'application/x-sqlite3'});
+  const nombre = 'mi-base.db', f = new File([blob], nombre, {type: 'application/x-sqlite3'});
+  if (matchMedia('(pointer: coarse)').matches && navigator.canShare && navigator.canShare({files: [f]})) {
+    try { await navigator.share({files: [f]}); return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nombre;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+  avisoSQL('Bajé ' + nombre + '. Se abre con cualquier programa de SQLite (DB Browser, DBeaver…).');
+}
+function avisoSQL(txt, botones){
+  const a = $('sqlAviso'); a.textContent = txt; a.hidden = !txt;
+  for (const [t, fn] of botones || []) { const b = document.createElement('button'); b.type = 'button'; b.className = 'plegar'; b.textContent = t; b.addEventListener('click', () => { a.hidden = true; fn(); }); a.append(' ', b); }
+}
+async function abrirBase(f){
+  const u8 = new Uint8Array(await f.arrayBuffer());
+  if (new TextDecoder().decode(u8.subarray(0, 15)) !== 'SQLite format 3') { avisoSQL(f.name + ' no es una base de SQLite (.db).'); return; }
+  const usar = () => {
+    guardarBase(u8);
+    if (W.sql) { try { W.sql.terminate(); } catch (e) {} delete W.sql; }
+    corriendo = false;
+    avisoSQL('Abrí ' + f.name + '.'); pedirSQL('sqlver');
+  };
+  if (!TABLAS.length) return usar();
+  avisoSQL('Esto reemplaza tu base actual (' + TABLAS.length + (TABLAS.length === 1 ? ' tabla' : ' tablas') + '). Si la querés guardar, bajala antes.', [['Reemplazar', usar], ['Cancelar', () => {}]]);
+}
 function pintarPanelSQL(ts){
+  TABLAS = ts;
   const c = $('sqlCont'); c.textContent = '';
-  if (!ts.length) { c.innerHTML = '<p class="mute">Todavía no hay tablas. Creá una con <code>CREATE TABLE</code> en un archivo .sql y tocá ▶.</p>'; return; }
+  if (!ts.length) { c.innerHTML = '<p class="mute">Todavía no hay tablas. Tocá <b>＋ Archivo SQL</b>: te armo uno con un ejemplo para que lo corras con ▶.</p>'; return; }
   for (const t of ts) {
     const d = document.createElement('details'); d.open = ts.length <= 3;
     const sm = document.createElement('summary'); sm.textContent = t.n + '  (' + t.total + (t.total === 1 ? ' fila)' : ' filas)');
