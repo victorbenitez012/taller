@@ -324,7 +324,30 @@ body.ide #prBox:not([hidden]){position:fixed;left:0;right:0;bottom:0;max-height:
 .ghTira[hidden],body.teclado .ghTira{display:none}
 .derTira{left:auto;right:0;top:30%;border-left:1px solid var(--edge);border-right:0;border-radius:12px 0 0 12px;background:#1d5a43}
 .derTira small{transform:none}
-#sqlVelo{z-index:999}
+#sqlVelo,#iaVelo{z-index:999}
+.iaTira{top:calc(30% + 84px);background:#5b3a8c}
+.iap .iabox{flex:1;overflow:auto;padding:10px 12px;display:flex;flex-direction:column;gap:10px}
+.iap .iacfg{padding:12px;border-bottom:1px solid #2f3742;color:#e6e9ee;font-size:14px;line-height:1.45}
+.iap .iacfg input,.iap .iacfg select,.iap .iapie textarea{width:100%;box-sizing:border-box;font:16px "JetBrains Mono",monospace;color:#e6e9ee;background:#1a1f27;border:1px solid #2f3742;border-radius:8px;padding:8px 10px;margin:6px 0}
+.iap .iacfg label{display:block;margin-top:8px;color:#8b949e;font-size:13px}
+.iap .iacfg .fila{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.iap .plegar{width:auto;padding:0 12px;white-space:nowrap}
+.iamsg{border-radius:10px;padding:9px 11px;font-size:15px;line-height:1.45;color:#e6e9ee;white-space:pre-wrap;word-wrap:break-word}
+.iamsg.yo{background:#1f3b6e;align-self:flex-end;max-width:88%}
+.iamsg.ia{background:#161b22;border:1px solid #2f3742}
+.iamsg.err{background:#3d1d1d;border:1px solid #ff7b72}
+.iamsg pre{white-space:pre;overflow-x:auto;background:#0e1116;border:1px solid #2f3742;border-radius:8px;padding:8px;margin:6px 0 2px;font:13px "JetBrains Mono",monospace}
+.iamsg code{font:13px "JetBrains Mono",monospace;background:#0e1116;border-radius:4px;padding:1px 4px}
+.iamsg .iabot{display:flex;gap:6px;margin-bottom:6px}
+.iamsg .iabot button{font-size:13px;min-height:32px}
+.iamsg .iacosto{display:block;font-size:11px;color:#8b949e;margin-top:6px}
+.iarap{display:flex;gap:6px;flex-wrap:wrap;padding:8px 12px 0}
+.iarap button{font-size:13px;min-height:34px}
+.iapie{padding:6px 12px 12px;border-top:1px solid #2f3742;padding-bottom:max(12px,env(safe-area-inset-bottom))}
+.iapie .ctx{font-size:12px;color:#8b949e}
+.iapie .fila{display:flex;gap:8px;align-items:flex-end}
+.iapie textarea{resize:none;min-height:44px;max-height:30vh;margin:4px 0 0}
+.iapie .btn{min-height:44px}
 .ghVelo{position:fixed;inset:0;z-index:51;background:rgba(0,0,0,.45)}
 .gh{position:fixed;top:0;left:0;bottom:0;width:min(92vw,400px);z-index:52;display:flex;flex-direction:column;background:var(--bg);border-right:1px solid var(--edge);box-shadow:12px 0 40px rgba(0,0,0,.6);animation:ghEntra .2s ease-out;padding-bottom:env(safe-area-inset-bottom)}
 @keyframes ghEntra{from{transform:translateX(-100%)}}
@@ -670,6 +693,8 @@ body.solo .planB{background:#0f2a57;border-color:var(--blue);color:#fff}
   <!-- Pestañas del borde derecho: SQL arriba (la de IA va abajo, cuando exista) -->
   <button type="button" class="ghTira derTira" id="sqlTira" aria-label="Abrir la base de datos (SQL)" title="SQL: tablas, columnas, relaciones; crear, bajar y abrir la base" aria-expanded="false" hidden><span aria-hidden="true">‹</span><small>SQL</small></button>
   <div class="ghVelo" id="sqlVelo" hidden></div>
+  <button type="button" class="ghTira derTira iaTira" id="iaTira" aria-label="Abrir la ayuda con IA" title="IA: preguntale sobre tu código y tus errores" aria-expanded="false"><span aria-hidden="true">‹</span><small>IA</small></button>
+  <div class="ghVelo" id="iaVelo" hidden></div>
   <section class="gh" id="gh" aria-label="GitHub" hidden>
     <div class="gh-h"><b>GitHub</b><span class="gh-donde" id="ghDonde" data-no-tr></span><button type="button" class="cuad" id="ghCerrar" aria-label="Cerrar el panel de GitHub" title="Cerrar">‹</button></div>
     <div class="gh-cuerpo">
@@ -2631,6 +2656,7 @@ function armarPanelSQL(){
 function verPanelSQL(si){
   armarPanelSQL();
   panelSQL.classList.toggle('abierto', si);
+  if (si && IA.panel && IA.panel.classList.contains('abierto')) verPanelIA(false);
   $('sqlVelo').hidden = !si; $('sqlTira').setAttribute('aria-expanded', String(si));
   if (si) { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); pedirSQL('sqlver'); }
 }
@@ -2727,6 +2753,192 @@ function pedirSQL(modo){
     else if (t === 'fin') { corriendo = false; w.onmessage = null; }
   };
   w.postMessage({lang: 'sql', modo, db: baseParaW('sql')});
+}
+// ---------- IA: preguntale sobre tu código. Con tu clave de Claude (API de Anthropic) o con Ollama en esta compu ----------
+// La clave se guarda solo en este dispositivo, con un nombre que NO empieza con 'taller' para que no viaje en la copia 💾.
+const IA_CLAVE = 'iaClaveTallerCodigo', IA_CFG = 'taller-ia';
+const IA_MODELOS = [
+  ['claude-opus-5-5', 'Claude Opus 5.5 (el que mejor explica)', 4, 20],
+  ['claude-sonnet-5-5', 'Claude Sonnet 5.5 (rápido)', 2, 10],
+  ['claude-haiku-5-5', 'Claude Haiku 5.5 (el más barato)', 0.10, 0.50]];
+const IA = {charla: [], ocupado: false, panel: null, sdk: null};
+const iaCfg = () => { try { return Object.assign({prov: 'claude', modelo: 'claude-opus-5-5', ollama: 'http://localhost:11434', omodelo: ''}, JSON.parse(localStorage.getItem(IA_CFG) || '{}')); } catch (e) { return {prov: 'claude', modelo: 'claude-opus-5-5', ollama: 'http://localhost:11434', omodelo: ''}; } };
+const iaGuardarCfg = c => { try { localStorage.setItem(IA_CFG, JSON.stringify(c)); } catch (e) {} };
+const iaClave = () => { try { return localStorage.getItem(IA_CLAVE) || ''; } catch (e) { return ''; } };
+function armarPanelIA(){
+  if (IA.panel) return IA.panel;
+  const pn = IA.panel = document.createElement('aside'); pn.id = 'iaPanel'; pn.className = 'sqlp iap'; pn.setAttribute('aria-label', 'Ayuda con IA');
+  pn.innerHTML = '<div class="sqlph"><b>✨ Ayuda con IA</b><button type="button" class="plegar" id="iaNueva" title="Empezar una charla nueva">Nueva</button>'
+    + '<button type="button" class="plegar" id="iaAjustes" aria-label="Ajustes de la IA" title="Clave y modelo">⚙</button><button type="button" class="plegar" id="iaCerrar" aria-label="Cerrar">✕</button></div>'
+    + '<div class="iacfg" id="iaCfg" hidden></div><div class="iabox" id="iaBox"></div>'
+    + '<div class="iarap" id="iaRap"><button type="button" class="plegar" data-p="Explicame el error de la consola: qué pasó, en qué línea y cómo lo arreglo.">🩹 Explicame el error</button>'
+    + '<button type="button" class="plegar" data-p="¿Qué hace mi código? Explicámelo paso a paso, simple.">🔍 ¿Qué hace mi código?</button>'
+    + '<button type="button" class="plegar" data-p="Dame solo una pista para seguir, sin la solución entera.">💡 Una pista</button></div>'
+    + '<form class="iapie" id="iaForm"><div class="ctx" id="iaCtx"></div><div class="fila"><textarea id="iaTxt" rows="1" placeholder="Preguntá algo sobre tu código…" aria-label="Tu pregunta"></textarea>'
+    + '<button class="btn pri" type="submit" id="iaEnviar">Enviar</button></div></form>';
+  document.body.appendChild(pn);
+  $('iaCerrar').addEventListener('click', () => verPanelIA(false));
+  $('iaAjustes').addEventListener('click', () => pintarCfgIA(!$('iaCfg').hidden ? false : true));
+  $('iaNueva').addEventListener('click', () => { IA.charla = []; $('iaBox').textContent = ''; saludoIA(); });
+  $('iaRap').addEventListener('click', e => { const b = e.target.closest('button[data-p]'); if (b) preguntarIA(b.dataset.p); });
+  $('iaForm').addEventListener('submit', e => { e.preventDefault(); const t = $('iaTxt').value.trim(); if (t) { $('iaTxt').value = ''; preguntarIA(t); } });
+  $('iaTxt').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !matchMedia('(pointer: coarse)').matches) { e.preventDefault(); $('iaForm').requestSubmit(); } });
+  let x0 = null;
+  pn.addEventListener('touchstart', e => { x0 = e.target.closest('pre, textarea, .iabox') ? null : e.touches[0].clientX; }, {passive: true});
+  pn.addEventListener('touchmove', e => { if (x0 !== null && e.touches[0].clientX - x0 > 70) { x0 = null; verPanelIA(false); } }, {passive: true});
+  saludoIA();
+  return pn;
+}
+function saludoIA(){
+  const c = iaCfg();
+  if (c.prov === 'claude' && !iaClave()) { pintarCfgIA(true); return; }
+  mensajeIA('ia', 'Hola. Preguntame lo que quieras sobre tu código: te mando también el archivo abierto y lo último de la consola, así veo lo mismo que vos.');
+}
+function pintarCfgIA(si){
+  const box = $('iaCfg'); box.hidden = !si; if (!si) return;
+  const c = iaCfg(), clave = iaClave();
+  box.innerHTML = '<label>¿Con qué IA?</label><select id="iaProv"><option value="claude">Claude, con tu clave (anda en el celu)</option><option value="ollama">Ollama en esta compu (gratis, solo en la PC)</option></select>'
+    + '<div id="iaCfgClaude"><p>Necesitás una <b>clave de la API de Anthropic</b>. Se paga aparte de claude.ai, solo por lo que uses: una pregunta cuesta centavos. Sacala en <b>console.anthropic.com</b> → API Keys, y ponele un <b>límite de gasto</b>.</p>'
+    + '<label>Tu clave (queda guardada solo en este dispositivo)</label><input id="iaClave" type="password" autocomplete="off" placeholder="sk-ant-…">'
+    + '<label>Modelo</label><select id="iaModelo">' + IA_MODELOS.map(m => '<option value="' + m[0] + '">' + m[1] + '</option>').join('') + '</select></div>'
+    + '<div id="iaCfgOllama"><p>Ollama tiene que estar abierto en esta compu y aceptar esta página: cerralo y abrilo con <code>OLLAMA_ORIGINS=' + esc(location.origin) + '</code>. Desde el celu no anda (la página es https y la compu no).</p>'
+    + '<label>Dirección de Ollama</label><input id="iaOllama"><label>Modelo de Ollama</label><select id="iaOModelo"><option value="">(tocá Buscar modelos)</option></select>'
+    + '<div class="fila"><button type="button" class="plegar" id="iaBuscar">Buscar modelos</button></div></div>'
+    + '<div class="fila"><button type="button" class="btn pri" id="iaGuardar">Guardar</button>' + (clave ? '<button type="button" class="plegar" id="iaBorrarClave">Borrar mi clave</button>' : '') + '</div>';
+  $('iaProv').value = c.prov; $('iaModelo').value = c.modelo; $('iaOllama').value = c.ollama;
+  if (c.omodelo) { const o = document.createElement('option'); o.value = o.textContent = c.omodelo; $('iaOModelo').appendChild(o); $('iaOModelo').value = c.omodelo; }
+  if (clave) $('iaClave').placeholder = 'Ya guardaste una (…' + clave.slice(-4) + '). Dejalo vacío para no cambiarla.';
+  const ver = () => { $('iaCfgClaude').hidden = $('iaProv').value !== 'claude'; $('iaCfgOllama').hidden = $('iaProv').value !== 'ollama'; };
+  $('iaProv').addEventListener('change', ver); ver();
+  $('iaBuscar').addEventListener('click', async () => {
+    try {
+      const r = await fetch($('iaOllama').value.replace(/\/$/, '') + '/api/tags'); const d = await r.json();
+      const sel = $('iaOModelo'); sel.textContent = '';
+      for (const m of d.models || []) { const o = document.createElement('option'); o.value = o.textContent = m.name; sel.appendChild(o); }
+      if (!sel.options.length) sel.innerHTML = '<option value="">(Ollama no tiene modelos)</option>';
+    } catch (e) { mensajeIA('err', 'No pude hablar con Ollama en ' + $('iaOllama').value + '. ¿Está abierto y con OLLAMA_ORIGINS?'); }
+  });
+  $('iaGuardar').addEventListener('click', () => {
+    const n = {prov: $('iaProv').value, modelo: $('iaModelo').value, ollama: $('iaOllama').value.trim() || 'http://localhost:11434', omodelo: $('iaOModelo').value};
+    const k = $('iaClave').value.trim();
+    if (k) { try { localStorage.setItem(IA_CLAVE, k); } catch (e) {} }
+    if (n.prov === 'claude' && !iaClave()) { $('iaClave').focus(); return; }
+    iaGuardarCfg(n); pintarCfgIA(false);
+    if (!IA.charla.length && !$('iaBox').children.length) saludoIA();
+  });
+  if ($('iaBorrarClave')) $('iaBorrarClave').addEventListener('click', () => { try { localStorage.removeItem(IA_CLAVE); } catch (e) {} pintarCfgIA(true); });
+}
+function verPanelIA(si){
+  armarPanelIA();
+  IA.panel.classList.toggle('abierto', si);
+  $('iaVelo').hidden = !si; $('iaTira').setAttribute('aria-expanded', String(si));
+  if (si) { if (panelSQL && panelSQL.classList.contains('abierto')) verPanelSQL(false); pintarCtxIA(); }
+}
+// Lo que ve la IA: el archivo abierto (o el ejercicio) y lo último de la consola
+function contextoIA(){
+  const nombre = PROY() ? (P.activo || 'sin archivo') : 'ejercicio', lang = LANG();
+  const ej = !PROY() && EJ[S.idx] ? $('enun').innerText.trim().slice(0, 1500) : '';
+  const cons = textoES(out) === 'Todavía no corriste nada.' ? '' : out.innerText.trim().slice(-3000);
+  return {nombre, lang, codigo: ed.value.slice(0, 20000), ej, cons};
+}
+function pintarCtxIA(){ const c = contextoIA(); $('iaCtx').textContent = '📎 Va con tu pregunta: ' + c.nombre + (c.cons ? ' y la consola' : '') + (c.ej ? ' y la tarea del ejercicio' : ''); }
+const LENG = {py: 'Python', js: 'JavaScript', sql: 'SQL (SQLite)', txt: 'texto'};
+function promptIA(){
+  const idioma = {es: 'castellano rioplatense (vos)', en: 'English', pt: 'português'}[document.documentElement.lang] || 'castellano';
+  return 'Sos el ayudante del Taller de código, una app para aprender a programar desde el celular. Quien te escribe está aprendiendo: '
+    + 'respondé en ' + idioma + ', corto, claro y con palabras simples; la pantalla es chica. Si hay un error, decí en qué línea está, por qué pasa y cómo arreglarlo. '
+    + 'Si te pide una pista, dale solo una pista, no la solución. Cuando propongas un cambio, mostrá el archivo completo ya arreglado en un solo bloque de código, '
+    + 'así lo puede poner en el editor con un botón. El código corre en el navegador: Python con Pyodide, JavaScript en un worker, SQL con SQLite.';
+}
+function mensajeIA(tipo, txt){
+  const d = document.createElement('div'); d.className = 'iamsg ' + tipo;
+  if (tipo === 'ia') pintarMdIA(d, txt); else d.textContent = txt;
+  $('iaBox').appendChild(d); $('iaBox').scrollTop = $('iaBox').scrollHeight; return d;
+}
+// Markdown chico: bloques ``` con botones, `código` y **negrita**. Todo con textContent: nada de HTML que venga de afuera.
+function pintarMdIA(d, txt){
+  d.textContent = '';
+  const partes = txt.split(/```[\w+-]*\n?/);
+  partes.forEach((t, i) => {
+    if (i % 2) {
+      const cod = t.replace(/\n$/, ''), caja = document.createElement('div');
+      const pre = document.createElement('pre'); pre.textContent = cod;
+      const bot = document.createElement('div'); bot.className = 'iabot';
+      const cp = document.createElement('button'); cp.type = 'button'; cp.className = 'plegar'; cp.textContent = '📋 Copiar';
+      cp.addEventListener('click', () => { navigator.clipboard.writeText(cod).then(() => { cp.textContent = '✔ Copiado'; }, () => {}); });
+      const po = document.createElement('button'); po.type = 'button'; po.className = 'plegar'; po.textContent = '↳ Poner en el editor';
+      po.addEventListener('click', () => {
+        if (!po.classList.contains('seguro')) { po.classList.add('seguro'); po.textContent = '¿Reemplazo tu archivo? Tocá de nuevo'; setTimeout(() => { po.classList.remove('seguro'); po.textContent = '↳ Poner en el editor'; }, 3000); return; }
+        ed.value = cod; cambio(); po.classList.remove('seguro'); po.textContent = '✔ Puesto (↶ no lo deshace: copiá antes si querés)'; estado.textContent = 'La IA cambió tu código. Tocá ▶ para probarlo.';
+      });
+      bot.append(cp, po); caja.append(pre, bot); d.appendChild(caja);
+    } else {
+      for (const [j, trozo] of t.split(/(`[^`\n]+`|\*\*[^*\n]+\*\*)/).entries()) {
+        if (j % 2 && trozo[0] === '`') { const c = document.createElement('code'); c.textContent = trozo.slice(1, -1); d.appendChild(c); }
+        else if (j % 2) { const b = document.createElement('b'); b.textContent = trozo.slice(2, -2); d.appendChild(b); }
+        else if (trozo) d.appendChild(document.createTextNode(trozo));
+      }
+    }
+  });
+}
+async function preguntarIA(pregunta){
+  if (IA.ocupado) return;
+  const c = iaCfg();
+  if (c.prov === 'claude' && !iaClave()) { pintarCfgIA(true); return; }
+  if (c.prov === 'ollama' && !c.omodelo) { pintarCfgIA(true); return; }
+  const x = contextoIA();
+  const texto = 'Archivo abierto: ' + x.nombre + ' (' + (LENG[x.lang] || x.lang) + ')\n```\n' + x.codigo + '\n```\n'
+    + (x.ej ? 'Tarea del ejercicio:\n' + x.ej + '\n' : '') + (x.cons ? 'Lo último de la consola:\n```\n' + x.cons + '\n```\n' : 'La consola está vacía.\n')
+    + '\nPregunta: ' + pregunta;
+  mensajeIA('yo', pregunta);
+  IA.charla.push({role: 'user', content: texto});
+  if (IA.charla.length > 12) IA.charla.splice(0, IA.charla.length - 12);
+  const burbuja = mensajeIA('ia', '…pensando');
+  IA.ocupado = true; $('iaEnviar').disabled = true;
+  let acum = '';
+  const pintar = () => { pintarMdIA(burbuja, acum); $('iaBox').scrollTop = $('iaBox').scrollHeight; };
+  try {
+    if (c.prov === 'ollama') {
+      const r = await fetch(c.ollama.replace(/\/$/, '') + '/api/chat', {method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({model: c.omodelo, stream: true, messages: [{role: 'system', content: promptIA()}, ...IA.charla]})});
+      if (!r.ok) throw new Error('Ollama respondió ' + r.status);
+      const lec = r.body.getReader(), dec = new TextDecoder(); let resto = '';
+      for (;;) {
+        const {value, done} = await lec.read(); if (done) break;
+        resto += dec.decode(value, {stream: true});
+        const lineas = resto.split('\n'); resto = lineas.pop();
+        for (const l of lineas) if (l.trim()) { const j = JSON.parse(l); if (j.message && j.message.content) { acum += j.message.content; pintar(); } }
+      }
+    } else {
+      if (!IA.sdk) IA.sdk = (await import('https://esm.sh/@anthropic-ai/sdk@1.20.0')).default;
+      const Anthropic = IA.sdk;
+      const cliente = new Anthropic({apiKey: iaClave(), dangerouslyAllowBrowser: true});
+      const pedido = {model: c.modelo, max_tokens: 16000, system: promptIA(), messages: IA.charla, output_config: {effort: 'low'}};
+      // Si Claude rechaza la pregunta por seguridad, el servidor la reintenta solo con otro modelo (Haiku no lo tiene)
+      if (c.modelo !== 'claude-haiku-5-5') { pedido.betas = ['server-side-fallback-2026-07-01']; pedido.fallbacks = 'default'; }
+      const flujo = cliente.beta.messages.stream(pedido);
+      for await (const ev of flujo) if (ev.type === 'content_block_delta' && ev.delta.type === 'text_delta') { acum += ev.delta.text; pintar(); }
+      const fin = await flujo.finalMessage();
+      if (fin.stop_reason === 'refusal') acum += (acum ? '\n\n' : '') + '(La IA no quiso responder esto. Probá preguntarlo de otra forma.)';
+      if (fin.stop_reason === 'max_tokens') acum += '\n\n(Se cortó: la respuesta era muy larga.)';
+      const m = IA_MODELOS.find(z => z[0] === c.modelo), u = fin.usage || {};
+      if (m && u.input_tokens != null) {
+        const usd = ((u.input_tokens + (u.cache_creation_input_tokens || 0) + (u.cache_read_input_tokens || 0)) * m[2] + u.output_tokens * m[3]) / 1e6;
+        IA.costo = '≈ US$ ' + (usd < 0.01 ? usd.toFixed(4) : usd.toFixed(2)) + ' esta respuesta';
+      }
+    }
+    if (!acum.trim()) acum = '(La IA no devolvió texto.)';
+    IA.charla.push({role: 'assistant', content: acum});
+    pintar();
+    if (c.prov === 'claude' && IA.costo) { const s = document.createElement('small'); s.className = 'iacosto'; s.textContent = IA.costo; burbuja.appendChild(s); IA.costo = ''; }
+  } catch (e) {
+    IA.charla.pop();
+    burbuja.remove();
+    const st = e && e.status;
+    mensajeIA('err', st === 401 ? 'La clave no sirve (401). Revisala en ⚙.' : st === 429 ? 'Muchas preguntas seguidas o se terminó el saldo (429). Esperá un poco o revisá tu cuenta en console.anthropic.com.'
+      : st === 400 ? 'Claude no aceptó el pedido (400): ' + (e.message || '') : st >= 500 ? 'Claude tiene un problema ahora (' + st + '). Probá en un rato.'
+      : 'No pude hablar con la IA: ' + (e.message || e) + (navigator.onLine ? '' : ' (no hay señal)'));
+  } finally { IA.ocupado = false; $('iaEnviar').disabled = false; }
 }
 // Consola interactiva (>>>): cuando el programa termina, se sigue escribiendo de a una línea,
 // con las variables del programa vivas. Una línea que abre un bloque pide más (...) hasta una línea vacía.
@@ -3063,6 +3275,12 @@ $('sqlVelo').addEventListener('click', () => verPanelSQL(false));
   $('sqlTira').addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, {passive: true});
   $('sqlTira').addEventListener('touchmove', e => { if (x0 !== null && x0 - e.touches[0].clientX > 30) { x0 = null; verPanelSQL(true); } }, {passive: true}); }
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && panelSQL && panelSQL.classList.contains('abierto')) verPanelSQL(false); });
+$('iaTira').addEventListener('click', () => verPanelIA(!(IA.panel && IA.panel.classList.contains('abierto'))));
+$('iaVelo').addEventListener('click', () => verPanelIA(false));
+{ let x0 = null;
+  $('iaTira').addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, {passive: true});
+  $('iaTira').addEventListener('touchmove', e => { if (x0 !== null && x0 - e.touches[0].clientX > 30) { x0 = null; verPanelIA(true); } }, {passive: true}); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && IA.panel && IA.panel.classList.contains('abierto')) verPanelIA(false); });
 
 // ---------- paso a paso (solo versión web, Python) ----------
 let PP = null, ppI = 0;
