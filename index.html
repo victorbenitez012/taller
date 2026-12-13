@@ -158,6 +158,16 @@ pre.out form.pide.repl{flex-wrap:nowrap;gap:0;margin:2px 0}
 .sqlaviso .plegar{width:auto;padding:0 12px;margin-top:6px}
 .sqlcont{flex:1;overflow:auto;padding:10px 12px;color:#e6e9ee}
 .sqlcont summary{cursor:pointer;font:600 15px "JetBrains Mono",monospace;padding:6px 0;color:#7ee787}
+.sqlcont details.rama{border:0;background:none;margin:0;padding:0}
+.sqlcont details.rama > :not(summary){margin-left:9px;padding-left:12px;border-left:1px solid #2f3742}
+.sqlcont details.rama details.rama summary{color:#cfe0ff;font-weight:600;font-size:14px}
+.sqlcont details.raiz > summary{font-size:16px;color:#e6e9ee}
+.sqlcont .hoja{font:14px "JetBrains Mono",monospace;padding:4px 0;color:#e6e9ee}
+.sqlcont .hoja small{color:#8b949e;font-size:12px}
+.sqlcont .rel{color:#d2a8ff}
+.sqlcont .hoja.mute{color:#8b949e;font-family:inherit}
+.sqlcont details.verf summary{color:#9ecbff !important;font-weight:400 !important}
+.sqlddl{font:12px "JetBrains Mono",monospace;color:#c9d1d9;background:#161b22;border-radius:6px;padding:8px;white-space:pre-wrap;margin:4px 0 8px}
 pre.out form.pide.repl .pmsg{color:#7ee787}
 pre.out form.pide.repl input{background:transparent;border:0;border-radius:0;padding:2px 0;outline:none}
 pre.out form.pide input{flex:1 1 9em;min-width:0;font:16px "JetBrains Mono",monospace;color:#e6e9ee;background:#1a1f27;border:1px solid #2f6fe0;border-radius:8px;padding:8px 10px}
@@ -312,6 +322,9 @@ body.ide #prBox:not([hidden]){position:fixed;left:0;right:0;bottom:0;max-height:
 .ghTira span{font:700 24px/1 system-ui,sans-serif}
 .ghTira small{font:700 9px/1 system-ui,sans-serif;writing-mode:vertical-rl;transform:rotate(180deg);opacity:.85}
 .ghTira[hidden],body.teclado .ghTira{display:none}
+.derTira{left:auto;right:0;top:30%;border-left:1px solid var(--edge);border-right:0;border-radius:12px 0 0 12px;background:#1d5a43}
+.derTira small{transform:none}
+#sqlVelo{z-index:999}
 .ghVelo{position:fixed;inset:0;z-index:51;background:rgba(0,0,0,.45)}
 .gh{position:fixed;top:0;left:0;bottom:0;width:min(92vw,400px);z-index:52;display:flex;flex-direction:column;background:var(--bg);border-right:1px solid var(--edge);box-shadow:12px 0 40px rgba(0,0,0,.6);animation:ghEntra .2s ease-out;padding-bottom:env(safe-area-inset-bottom)}
 @keyframes ghEntra{from{transform:translateX(-100%)}}
@@ -654,6 +667,9 @@ body.solo .planB{background:#0f2a57;border-color:var(--blue);color:#fff}
 
   <button type="button" class="ghTira" id="ghTira" aria-label="Abrir el panel de GitHub" title="GitHub: repositorio, rama, traer y subir" aria-expanded="false" aria-controls="gh" hidden><span aria-hidden="true">›</span><small>Git</small></button>
   <div class="ghVelo" id="ghVelo" hidden></div>
+  <!-- Pestañas del borde derecho: SQL arriba (la de IA va abajo, cuando exista) -->
+  <button type="button" class="ghTira derTira" id="sqlTira" aria-label="Abrir la base de datos (SQL)" title="SQL: tablas, columnas, relaciones; crear, bajar y abrir la base" aria-expanded="false" hidden><span aria-hidden="true">‹</span><small>SQL</small></button>
+  <div class="ghVelo" id="sqlVelo" hidden></div>
   <section class="gh" id="gh" aria-label="GitHub" hidden>
     <div class="gh-h"><b>GitHub</b><span class="gh-donde" id="ghDonde" data-no-tr></span><button type="button" class="cuad" id="ghCerrar" aria-label="Cerrar el panel de GitHub" title="Cerrar">‹</button></div>
     <div class="gh-cuerpo">
@@ -696,7 +712,7 @@ body.solo .planB{background:#0f2a57;border-color:var(--blue);color:#fff}
       </div>
       <div class="divisor" id="divCons" role="separator" aria-orientation="horizontal" tabindex="0" aria-label="Línea para arrastrar: cambia el tamaño de la consola"></div>
       <div class="panel-cons">
-        <div class="term-h"><span class="tit" id="consTit">Consola</span><span class="cmd" id="cmd"></span><button type="button" class="plegar" id="sqlB" hidden aria-label="Ver la base de datos" title="Ver la base de datos">🗄</button><button type="button" class="plegar" id="consHerr" aria-label="Más botones: paso a paso, empezar de nuevo, tamaño de la letra" aria-expanded="false">⋯</button><button type="button" class="plegar" id="consPlegar" aria-label="Achicar la consola" aria-expanded="true">▾</button><button class="btn sec" id="correrYo" hidden title="Correr con tus propias respuestas (sin pruebas)">▶ Correr</button><button class="btn pri" id="probar">▶ Probar</button></div>
+        <div class="term-h"><span class="tit" id="consTit">Consola</span><span class="cmd" id="cmd"></span><button type="button" class="plegar" id="consHerr" aria-label="Más botones: paso a paso, empezar de nuevo, tamaño de la letra" aria-expanded="false">⋯</button><button type="button" class="plegar" id="consPlegar" aria-label="Achicar la consola" aria-expanded="true">▾</button><button class="btn sec" id="correrYo" hidden title="Correr con tus propias respuestas (sin pruebas)">▶ Correr</button><button class="btn pri" id="probar">▶ Probar</button></div>
         <div class="acc" id="herr">
           <button class="btn" id="pasos" hidden>👣 Paso a paso</button>
           <button class="btn" id="reset" aria-label="Empezar de nuevo" title="Empezar de nuevo">↺</button>
@@ -990,15 +1006,18 @@ function correrSQL(src, repl){
   send('db', DB.export());
 }
 function verTablas(){
-  const r = [], q = n => '"' + String(n).replace(/"/g, '""') + '"';
-  const ts = DB.exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name");
-  for (const [n] of (ts[0] ? ts[0].values : [])) {
-    const total = DB.exec('SELECT COUNT(*) FROM ' + q(n))[0].values[0][0];
+  const q = n => '"' + String(n).replace(/"/g, '""') + '"';
+  const filas = sql => { const r = DB.exec(sql)[0]; return r ? r.values : []; };
+  const obj = tipo => filas("SELECT name, tbl_name, sql FROM sqlite_master WHERE type = '" + tipo + "' AND name NOT LIKE 'sqlite_%' ORDER BY name");
+  const tablas = obj('table').map(([n]) => {
     const d = DB.exec('SELECT * FROM ' + q(n) + ' LIMIT 50')[0];
-    const cols = DB.exec('PRAGMA table_info(' + q(n) + ')')[0].values.map(c => c[1] + (c[2] ? ' · ' + c[2].toLowerCase() : '') + (c[5] ? ' 🔑' : ''));
-    r.push({n, cols, filas: d ? d.values.map(f => f.map(celda)) : [], total});
-  }
-  return r;
+    return {n, total: filas('SELECT COUNT(*) FROM ' + q(n))[0][0],
+      cols: filas('PRAGMA table_info(' + q(n) + ')').map(c => ({n: c[1], tipo: String(c[2] || '').toLowerCase(), nn: !!c[3], def: c[4], pk: !!c[5]})),
+      fks: filas('PRAGMA foreign_key_list(' + q(n) + ')').map(f => ({col: f[3], tabla: f[2], a: f[4]})),
+      colsF: d ? d.columns : [], filas: d ? d.values.map(f => f.map(celda)) : []};
+  });
+  return {tablas, vistas: obj('view').map(([n, t, sq]) => ({n, sql: sq})), indices: obj('index').map(([n, t, sq]) => ({n, tabla: t, sql: sq})),
+    disparadores: obj('trigger').map(([n, t, sq]) => ({n, tabla: t, sql: sq}))};
 }
 const REPL = \`
 import codeop
@@ -1835,7 +1854,7 @@ function pintarArbol(){
 // las pestañas de arriba: + suma un archivo (en el editor libre) y ▾ muestra todos, para saltar a cualquiera
 function pintarTabs(){
   pintarTabs0();
-  $('ghTira').hidden = !PROY(); if (!PROY() && GHP) GHP.cerrar();
+  $('ghTira').hidden = !PROY(); if (!PROY() && GHP) GHP.cerrar(); $('sqlTira').hidden = !PROY();
   $('tabMas').hidden = !PROY();
   $('tabLista').hidden = paginas().length < 2;
   const t = $('tabs'), a = t.querySelector('.tab.activa');
@@ -1882,7 +1901,6 @@ function mostrarArchivo(){
   document.body.classList.toggle('js', LANG() === 'js');
   $('lpy').setAttribute('aria-pressed', LANG() === 'py'); $('ljs').setAttribute('aria-pressed', LANG() === 'js');
   $('stLang').textContent = {py: WEB ? 'Python 3.12' : 'Python', js: 'JavaScript', sql: 'SQLite', txt: 'Texto'}[LANG()];
-  $('sqlB').hidden = !PROY();
   $('probar').disabled = !hay || LANG() === 'txt';
   $('pasos').hidden = !(WEB && LANG() === 'py'); cerrarPasos();
   pintarTabs(); pintarArbol(); pintarPlanB();
@@ -2360,7 +2378,7 @@ function pintar(){
   pintarPlanB();
   for (const b of document.querySelectorAll('#niv button')) b.setAttribute('aria-pressed', b.dataset.n === (S.nivel || 'b'));
   $('uso').hidden = S.nivel !== 'b';
-  $('sqlB').hidden = S.nivel !== 'e';
+  $('sqlTira').hidden = S.nivel !== 'e'; if (S.nivel !== 'e' && panelSQL) verPanelSQL(false);
   const ej = EJ[S.idx];
   document.body.classList.toggle('js', S.lang === 'js');
   $('lpy').setAttribute('aria-pressed', S.lang === 'py'); $('ljs').setAttribute('aria-pressed', S.lang === 'js');
@@ -2595,6 +2613,10 @@ function armarPanelSQL(){
     + '<button type="button" class="plegar" id="sqlBorrar">🗑 Vaciar</button></div><div id="sqlAviso" class="sqlaviso" hidden></div><div id="sqlCont" class="sqlcont"></div>';
   document.body.appendChild(panelSQL);
   $('sqlCerrar').addEventListener('click', () => verPanelSQL(false));
+  // deslizar el panel hacia la derecha lo cierra
+  let x0 = null;
+  panelSQL.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, {passive: true});
+  panelSQL.addEventListener('touchmove', e => { if (x0 !== null && e.touches[0].clientX - x0 > 70) { x0 = null; verPanelSQL(false); } }, {passive: true});
   $('sqlRec').addEventListener('click', () => pedirSQL('sqlver'));
   $('sqlNuevo').addEventListener('click', nuevoSQL);
   $('sqlBajar').addEventListener('click', bajarBase);
@@ -2609,7 +2631,8 @@ function armarPanelSQL(){
 function verPanelSQL(si){
   armarPanelSQL();
   panelSQL.classList.toggle('abierto', si);
-  if (si) pedirSQL('sqlver');
+  $('sqlVelo').hidden = !si; $('sqlTira').setAttribute('aria-expanded', String(si));
+  if (si) { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); pedirSQL('sqlver'); }
 }
 const refrescarPanelSQL = () => { if (panelSQL && panelSQL.classList.contains('abierto')) pedirSQL('sqlver'); };
 let TABLAS = [];
@@ -2619,7 +2642,7 @@ function nuevoSQL(){
   while (existe(n)) n = 'consultas' + (i++) + '.sql';
   const txt = TABLAS.length
     ? '-- Tus tablas: ' + TABLAS.map(t => t.n).join(', ') + '\n-- Tocá ▶ para ver lo que tienen.\n' + TABLAS.map(t => 'SELECT * FROM ' + t.n + ';').join('\n') + '\n'
-    : "-- Ejemplo: una tabla de clientes. Tocá ▶ y mirá el resultado abajo y en el panel 🗄.\n"
+    : "-- Ejemplo: una tabla de clientes. Tocá ▶ y mirá el resultado abajo y en la pestaña SQL de la derecha.\n"
       + "CREATE TABLE IF NOT EXISTS clientes (\n  id INTEGER PRIMARY KEY,\n  nombre TEXT NOT NULL,\n  barrio TEXT\n);\n"
       + "INSERT INTO clientes (nombre, barrio) VALUES ('Ana', 'Centro'), ('Leo', 'Alta Córdoba');\n"
       + "SELECT * FROM clientes;\n-- Ojo: si lo corrés otra vez, el INSERT agrega las filas de nuevo.\n";
@@ -2655,14 +2678,40 @@ async function abrirBase(f){
   if (!TABLAS.length) return usar();
   avisoSQL('Esto reemplaza tu base actual (' + TABLAS.length + (TABLAS.length === 1 ? ' tabla' : ' tablas') + '). Si la querés guardar, bajala antes.', [['Reemplazar', usar], ['Cancelar', () => {}]]);
 }
-function pintarPanelSQL(ts){
-  TABLAS = ts;
+const ABIERTOS = {};   // qué ramas del árbol dejó abiertas la persona (sobrevive a cada ↻)
+function pintarPanelSQL(d){
+  TABLAS = d.tablas;
   const c = $('sqlCont'); c.textContent = '';
-  if (!ts.length) { c.innerHTML = '<p class="mute">Todavía no hay tablas. Tocá <b>＋ Archivo SQL</b>: te armo uno con un ejemplo para que lo corras con ▶.</p>'; return; }
-  for (const t of ts) {
-    const d = document.createElement('details'); d.open = ts.length <= 3;
-    const sm = document.createElement('summary'); sm.textContent = t.n + '  (' + t.total + (t.total === 1 ? ' fila)' : ' filas)');
-    d.appendChild(sm); d.appendChild(tablaHTML(t.cols, t.filas, t.total)); c.appendChild(d);
+  const nodo = (padre, txt, k, abierto, cls) => {
+    const det = document.createElement('details'); det.className = 'rama' + (cls ? ' ' + cls : '');
+    det.open = k in ABIERTOS ? ABIERTOS[k] : !!abierto;
+    det.addEventListener('toggle', () => { ABIERTOS[k] = det.open; });
+    const sm = document.createElement('summary'); sm.textContent = txt; det.appendChild(sm); padre.appendChild(det); return det;
+  };
+  const hoja = (padre, txt, cls) => { const e = document.createElement('div'); e.className = 'hoja' + (cls ? ' ' + cls : ''); e.textContent = txt; padre.appendChild(e); return e; };
+  const raiz = nodo(c, '🗄 mi base', 'raiz', true, 'raiz');
+  const refs = {};
+  for (const t of d.tablas) for (const f of t.fks) (refs[f.tabla] = refs[f.tabla] || []).push(t.n + '.' + f.col);
+  const nt = nodo(raiz, '📋 Tablas (' + d.tablas.length + ')', 'tablas', true);
+  if (!d.tablas.length) hoja(nt, 'Todavía no hay tablas. Tocá ＋ Archivo SQL: te armo uno con un ejemplo para que lo corras con ▶.', 'mute');
+  for (const t of d.tablas) {
+    const tn = nodo(nt, t.n + '  (' + t.total + (t.total === 1 ? ' fila)' : ' filas)'), 't:' + t.n, d.tablas.length <= 2);
+    for (const col of t.cols) {
+      const fk = t.fks.find(f => f.col === col.n);
+      const h = hoja(tn, col.n, 'col');
+      const extra = [col.tipo, col.pk ? '🔑 clave' : '', col.nn && !col.pk ? 'obligatorio' : '', col.def !== null && col.def !== undefined ? 'si falta: ' + col.def : ''].filter(Boolean).join(' · ');
+      if (extra) { const sm = document.createElement('small'); sm.textContent = ' ' + extra; h.appendChild(sm); }
+      if (fk) { const r = document.createElement('span'); r.className = 'rel'; r.textContent = '  🔗 → ' + fk.tabla + '.' + (fk.a || 'id'); h.appendChild(r); }
+    }
+    if (refs[t.n]) hoja(tn, '🔗 la usan: ' + refs[t.n].join(', '), 'rel');
+    const vf = nodo(tn, '👁 ver filas', 'f:' + t.n, false, 'verf');
+    vf.appendChild(tablaHTML(t.colsF.length ? t.colsF : t.cols.map(x => x.n), t.filas, t.total));
+  }
+  for (const [k, tit, lista, nom] of [['vistas', '🔍 Vistas', d.vistas, x => x.n], ['indices', '⚡ Índices', d.indices, x => x.n + ' (en ' + x.tabla + ')'],
+      ['disp', '⚙ Disparadores', d.disparadores, x => x.n + ' (en ' + x.tabla + ')']]) {
+    const r = nodo(raiz, tit + ' (' + lista.length + ')', k, false);
+    if (!lista.length) hoja(r, '(no hay)', 'mute');
+    for (const x of lista) { const n = nodo(r, nom(x), k + ':' + x.n, false); const pre = document.createElement('pre'); pre.className = 'sqlddl'; pre.textContent = x.sql || ''; n.appendChild(pre); }
   }
 }
 function pedirSQL(modo){
@@ -2875,8 +2924,8 @@ function devuelto(ej, res){
 function explicar(m){
   const t = String(m), g = re => (t.match(re) || [])[1];
   if (/^Error de SQL/.test(t)) {
-    const nt = g(/no such table: (\S+)/); if (nt) return 'La tabla ' + nt + ' no existe. Creala antes con CREATE TABLE, o revisá cómo está escrito el nombre (mirá el panel 🗄).';
-    const nc = g(/no such column: (\S+)/); if (nc) return 'La columna ' + nc + ' no existe. Revisá el nombre en el panel 🗄. Si era un texto, va entre comillas simples: \'así\'.';
+    const nt = g(/no such table: (\S+)/); if (nt) return 'La tabla ' + nt + ' no existe. Creala antes con CREATE TABLE, o revisá cómo está escrito el nombre (mirá la pestaña SQL de la derecha).';
+    const nc = g(/no such column: (\S+)/); if (nc) return 'La columna ' + nc + ' no existe. Revisá el nombre en la pestaña SQL de la derecha. Si era un texto, va entre comillas simples: \'así\'.';
     const ya = g(/table (\S+) already exists/); if (ya) return 'La tabla ' + ya + ' ya existe. Usá CREATE TABLE IF NOT EXISTS, o borrala antes con DROP TABLE.';
     const un = g(/UNIQUE constraint failed: (\S+)/); if (un) return 'Ya hay una fila con ese mismo valor en ' + un + ', y tiene que ser único.';
     const nn = g(/NOT NULL constraint failed: (\S+)/); if (nn) return 'Falta completar ' + nn + ': no puede quedar vacío.';
@@ -3008,7 +3057,12 @@ $('pCopiaF').addEventListener('change', e => { const f = e.target.files[0]; e.ta
 // ---------- botones ----------
 $('probar').addEventListener('click', () => correr(false));
 $('correrYo').addEventListener('click', () => correr(false, false, true));
-$('sqlB').addEventListener('click', () => verPanelSQL(!(panelSQL && panelSQL.classList.contains('abierto'))));
+$('sqlTira').addEventListener('click', () => verPanelSQL(!(panelSQL && panelSQL.classList.contains('abierto'))));
+$('sqlVelo').addEventListener('click', () => verPanelSQL(false));
+{ let x0 = null;
+  $('sqlTira').addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, {passive: true});
+  $('sqlTira').addEventListener('touchmove', e => { if (x0 !== null && x0 - e.touches[0].clientX > 30) { x0 = null; verPanelSQL(true); } }, {passive: true}); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && panelSQL && panelSQL.classList.contains('abierto')) verPanelSQL(false); });
 
 // ---------- paso a paso (solo versión web, Python) ----------
 let PP = null, ppI = 0;
